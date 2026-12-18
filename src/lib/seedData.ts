@@ -3,11 +3,67 @@ import type {
   Booking,
   BudgetLine,
   ChecklistItem,
+  HotelQuote,
   ItineraryDay,
   PhraseItem,
   Place,
+  ProviderTemplate,
   TripSettings,
 } from '../types/trip';
+
+export const DEFAULT_FLIGHT_PROVIDERS: ProviderTemplate[] = [
+  {
+    id: 'prov_google_flights',
+    name: 'Google Flights',
+    urlTemplate:
+      'https://www.google.com/travel/flights?q=Flights%20from%20{from}%20to%20{to}%20on%20{depart}%20through%20{return}',
+    mode: 'prefill',
+  },
+  {
+    id: 'prov_skyscanner',
+    name: 'Skyscanner VN',
+    urlTemplate:
+      'https://www.skyscanner.com.vn/transport/flights/{from}/{to}/{departYYMMDD}/{returnYYMMDD}/?adultsv2={adults}',
+    mode: 'prefill',
+  },
+  {
+    id: 'prov_vna',
+    name: 'Vietnam Airlines',
+    urlTemplate: 'https://www.vietnamairlines.com/vn/vi/home',
+    mode: 'manual',
+  },
+  {
+    id: 'prov_vietjet',
+    name: 'VietJet Air',
+    urlTemplate: 'https://www.vietjetair.com/vi',
+    mode: 'manual',
+  },
+];
+
+export const DEFAULT_HOTEL_PROVIDERS: ProviderTemplate[] = [
+  {
+    id: 'prov_booking',
+    name: 'Booking.com',
+    urlTemplate:
+      'https://www.booking.com/searchresults.html?ss=Guangzhou&checkin={checkin}&checkout={checkout}&group_adults={adults}&no_rooms=1',
+    mode: 'prefill',
+  },
+  {
+    id: 'prov_tripcom',
+    name: 'Trip.com',
+    urlTemplate: 'https://www.trip.com/hotels/',
+    mode: 'manual',
+  },
+  {
+    id: 'prov_agoda',
+    name: 'Agoda',
+    urlTemplate: 'https://www.agoda.com/',
+    mode: 'manual',
+  },
+];
+
+export const FLIGHT_REFERENCE_NOTE =
+  'Vietjet có chuyến bay thẳng SGN–CAN về đêm theo thông tin năm 2025 (cần xác minh lại); Vietnam Airlines từ khoảng 6,6 triệu/người khứ hồi (giá tham khảo).';
 
 export const DEFAULT_SETTINGS: Omit<TripSettings, 'createdBy' | 'updatedBy' | 'updatedAt'> = {
   startDate: '2027-11-24',
@@ -15,6 +71,8 @@ export const DEFAULT_SETTINGS: Omit<TripSettings, 'createdBy' | 'updatedBy' | 'u
   fxUpdatedAt: Date.now(),
   budgetTarget: 43_000_000,
   budgetCap: 45_000_000,
+  flightProviders: DEFAULT_FLIGHT_PROVIDERS,
+  hotelProviders: DEFAULT_HOTEL_PROVIDERS,
 };
 
 export const SEED_BUDGET_LINES: Array<Omit<BudgetLine, 'createdBy' | 'updatedBy' | 'updatedAt'>> = [
@@ -524,6 +582,106 @@ export const PHRASES_DATA: PhraseItem[] = [
   { id: 'p18', category: 'shopping', vi: 'Có thể giảm giá một chút không?', zh: '可以便宜一点吗？', pinyin: 'Kěyǐ piányi yìdiǎn ma?' },
   { id: 'p19', category: 'shopping', vi: 'Tôi chỉ xem thôi, cảm ơn.', zh: '我先看看，谢谢。', pinyin: 'Wǒ xiān kànkan, xièxie.' },
   { id: 'p20', category: 'shopping', vi: 'Cho tôi một túi đựng nhé.', zh: '请给我一个袋子。', pinyin: 'Qǐng gěi wǒ yígè dàizi.' },
+];
+
+export const SEED_HOTEL_QUOTES: Array<
+  Omit<HotelQuote, 'createdBy' | 'updatedBy' | 'updatedAt' | 'foundAt'>
+> = [
+  {
+    id: 'hq_lavande_beijing_rd',
+    name: 'Lavande Hotel Beijing Road Walkway',
+    area: 'Khu phố đi bộ Bắc Kinh Lộ',
+    distanceKm: 0.48,
+    pricePerNightCNY: 0,
+    nights: 4,
+    rating: '9,1–9,5/10',
+    ratingSource: 'Trip.com, cần xác minh',
+    reviewCount: 0,
+    platform: 'Trip.com',
+    cancellationPolicy: 'Chưa kiểm tra',
+    breakfastIncluded: false,
+    link: '',
+    note: 'Giá chưa biết — bấm Sửa / Cập nhật giá để nhập khi tra cứu',
+    verified: false,
+    userEntered: false,
+    priceHistory: [],
+  },
+  {
+    id: 'hq_tenwood_hotel',
+    name: 'Tenwood Hotel',
+    area: 'Gần Bắc Kinh Lộ',
+    distanceKm: 0.74,
+    pricePerNightCNY: 0,
+    nights: 4,
+    rating: '9,1–9,5/10',
+    ratingSource: 'Trip.com, cần xác minh',
+    reviewCount: 0,
+    platform: 'Trip.com',
+    cancellationPolicy: 'Chưa kiểm tra',
+    breakfastIncluded: false,
+    link: '',
+    note: 'Giá chưa biết — bấm Sửa / Cập nhật giá để nhập khi tra cứu',
+    verified: false,
+    userEntered: false,
+    priceHistory: [],
+  },
+  {
+    id: 'hq_gzhotel_haizhu',
+    name: 'GZHOTEL | LN HOTEL ga Haizhu Square',
+    area: 'Ga metro Haizhu Square',
+    distanceKm: 0.8,
+    pricePerNightCNY: 0,
+    nights: 4,
+    rating: '9,1–9,5/10',
+    ratingSource: 'Trip.com, cần xác minh',
+    reviewCount: 0,
+    platform: 'Trip.com',
+    cancellationPolicy: 'Chưa kiểm tra',
+    breakfastIncluded: false,
+    link: '',
+    note: 'Giá chưa biết — bấm Sửa / Cập nhật giá để nhập khi tra cứu',
+    verified: false,
+    userEntered: false,
+    priceHistory: [],
+  },
+  {
+    id: 'hq_ji_hotel_dade',
+    name: 'JI Hotel Dade Road',
+    area: 'Đường Dade · gần Bắc Kinh Lộ',
+    distanceKm: 0.81,
+    pricePerNightCNY: 0,
+    nights: 4,
+    rating: '9,1–9,5/10',
+    ratingSource: 'Trip.com, cần xác minh',
+    reviewCount: 0,
+    platform: 'Trip.com',
+    cancellationPolicy: 'Chưa kiểm tra',
+    breakfastIncluded: false,
+    link: '',
+    note: 'Giá chưa biết — bấm Sửa / Cập nhật giá để nhập khi tra cứu',
+    verified: false,
+    userEntered: false,
+    priceHistory: [],
+  },
+  {
+    id: 'hq_landmark_canton',
+    name: 'Hotel Landmark Canton',
+    area: 'Haizhu Square · ven sông Châu Giang',
+    distanceKm: 0.88,
+    pricePerNightCNY: 0,
+    nights: 4,
+    rating: '9,1–9,5/10',
+    ratingSource: 'Trip.com, cần xác minh',
+    reviewCount: 0,
+    platform: 'Trip.com',
+    cancellationPolicy: 'Chưa kiểm tra',
+    breakfastIncluded: false,
+    link: '',
+    note: 'Giá chưa biết — bấm Sửa / Cập nhật giá để nhập khi tra cứu',
+    verified: false,
+    userEntered: false,
+    priceHistory: [],
+  },
 ];
 
 export function buildAuditMeta(actor: ActorId, timestampValue: unknown) {

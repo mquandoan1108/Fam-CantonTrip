@@ -24,11 +24,14 @@ export type ModuleId =
   | 'today'
   | 'itinerary'
   | 'expenses'
+  | 'flights'
+  | 'hotels'
   | 'bookings'
   | 'places'
   | 'checklist'
   | 'fx'
   | 'phrases'
+  | 'communicate'
   | 'log'
   | 'settings';
 
@@ -81,12 +84,21 @@ export interface AuditFields {
   updatedAt?: Timestamp | number | null;
 }
 
+export interface ProviderTemplate {
+  id: string;
+  name: string;
+  urlTemplate: string;
+  mode: 'prefill' | 'manual';
+}
+
 export interface TripSettings extends AuditFields {
   startDate: string; // YYYY-MM-DD
   fxCnyVnd: number;
   fxUpdatedAt: number; // epoch ms
   budgetTarget: number;
   budgetCap: number;
+  flightProviders?: ProviderTemplate[];
+  hotelProviders?: ProviderTemplate[];
 }
 
 export interface BudgetLine extends AuditFields {
@@ -189,4 +201,100 @@ export interface PhraseItem {
   zh: string;
   pinyin: string;
   note?: string;
+}
+
+export type CommCategoryKey =
+  | 'greetings'
+  | 'dining'
+  | 'shopping'
+  | 'taxi'
+  | 'hotel'
+  | 'payment'
+  | 'emergency'
+  | 'directions';
+
+export interface UserPhrase extends AuditFields {
+  id: string;
+  vi: string;
+  zh: string;
+  pinyin: string;
+  category: CommCategoryKey;
+}
+
+export interface MergedPhraseItem {
+  id: string;
+  vi: string;
+  zh: string;
+  pinyin: string;
+  category: CommCategoryKey;
+  source: 'bank' | 'legacy' | 'custom';
+  customRecord?: UserPhrase;
+}
+
+export interface TranslateProviderTemplate {
+  id: string;
+  name: string;
+  urlTemplate: string;
+  mode: 'prefill' | 'manual';
+  zhCode?: 'zh-CN' | 'zh-Hans';
+}
+
+export interface FlightPricePoint {
+  priceVND: number;
+  foundAt: number;
+  provider: string;
+}
+
+export interface FlightQuote extends AuditFields {
+  id: string;
+  from: string;
+  to: string;
+  departDate: string;
+  returnDate: string;
+  adults: number;
+  provider: string;
+  airline: string;
+  outboundDepartTime: string;
+  outboundArriveTime: string;
+  inboundDepartTime: string;
+  inboundArriveTime: string;
+  direct: boolean;
+  checkedBaggageIncluded: boolean;
+  priceVND: number;
+  nightRoomExtraVND: number;
+  link: string;
+  note: string;
+  pinned: boolean;
+  foundAt: number;
+  userEntered: boolean;
+  priceHistory: FlightPricePoint[];
+}
+
+export interface HotelPricePoint {
+  pricePerNightCNY: number;
+  fxRate: number;
+  totalVND: number;
+  recordedAt: number;
+  platform: string;
+}
+
+export interface HotelQuote extends AuditFields {
+  id: string;
+  name: string;
+  area: string;
+  distanceKm: number;
+  pricePerNightCNY: number; // 0 = chưa nhập giá
+  nights: number;
+  rating: string;
+  ratingSource: string;
+  reviewCount: number;
+  platform: string;
+  cancellationPolicy: string;
+  breakfastIncluded: boolean;
+  link: string;
+  note: string;
+  verified: boolean;
+  userEntered: boolean;
+  foundAt: number;
+  priceHistory: HotelPricePoint[];
 }

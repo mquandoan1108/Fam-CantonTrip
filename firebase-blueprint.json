@@ -27,6 +27,14 @@
           "type": "number",
           "description": "Hard budget cap in VND (45,000,000)."
         },
+        "flightProviders": {
+          "type": "array",
+          "description": "Editable list of flight search provider URL templates (up to 15)."
+        },
+        "hotelProviders": {
+          "type": "array",
+          "description": "Editable list of hotel search provider URL templates (up to 15)."
+        },
         "createdBy": {
           "type": "string",
           "enum": ["quan", "vy"],
@@ -202,6 +210,131 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["actor", "actorEmail", "action", "module", "summary", "clientTimestamp", "createdBy", "updatedBy", "updatedAt"]
+    },
+    "FlightQuote": {
+      "title": "FlightQuote",
+      "description": "Manually recorded flight price quote for 2 adults (SGN <-> CAN) with price history and night-flight metadata.",
+      "type": "object",
+      "properties": {
+        "from": { "type": "string", "maxLength": 10 },
+        "to": { "type": "string", "maxLength": 10 },
+        "departDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "maxLength": 10 },
+        "returnDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "maxLength": 10 },
+        "adults": { "type": "number" },
+        "provider": { "type": "string", "maxLength": 80 },
+        "airline": { "type": "string", "maxLength": 80 },
+        "outboundDepartTime": { "type": "string", "maxLength": 10 },
+        "outboundArriveTime": { "type": "string", "maxLength": 10 },
+        "inboundDepartTime": { "type": "string", "maxLength": 10 },
+        "inboundArriveTime": { "type": "string", "maxLength": 10 },
+        "direct": { "type": "boolean" },
+        "checkedBaggageIncluded": { "type": "boolean" },
+        "priceVND": { "type": "number" },
+        "nightRoomExtraVND": { "type": "number" },
+        "link": { "type": "string", "maxLength": 400 },
+        "note": { "type": "string", "maxLength": 300 },
+        "pinned": { "type": "boolean" },
+        "foundAt": { "type": "number" },
+        "userEntered": { "type": "boolean" },
+        "priceHistory": { "type": "array", "description": "Bounded history of up to 50 price points." },
+        "createdBy": { "type": "string", "enum": ["quan", "vy"], "maxLength": 10 },
+        "updatedBy": { "type": "string", "enum": ["quan", "vy"], "maxLength": 10 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "from",
+        "to",
+        "departDate",
+        "returnDate",
+        "adults",
+        "provider",
+        "airline",
+        "outboundDepartTime",
+        "outboundArriveTime",
+        "inboundDepartTime",
+        "inboundArriveTime",
+        "direct",
+        "checkedBaggageIncluded",
+        "priceVND",
+        "nightRoomExtraVND",
+        "link",
+        "note",
+        "pinned",
+        "foundAt",
+        "userEntered",
+        "priceHistory",
+        "createdBy",
+        "updatedBy",
+        "updatedAt"
+      ]
+    },
+    "HotelQuote": {
+      "title": "HotelQuote",
+      "description": "Shortlisted hotel quote in Guangzhou with CNY/night pricing, distance to Beijing Road, and price history.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "maxLength": 120 },
+        "area": { "type": "string", "maxLength": 120 },
+        "distanceKm": { "type": "number" },
+        "pricePerNightCNY": { "type": "number", "description": "Price per night in CNY (0 means unknown/not yet entered)." },
+        "nights": { "type": "number" },
+        "rating": { "type": "string", "maxLength": 40 },
+        "ratingSource": { "type": "string", "maxLength": 80 },
+        "reviewCount": { "type": "number" },
+        "platform": { "type": "string", "maxLength": 80 },
+        "cancellationPolicy": { "type": "string", "maxLength": 160 },
+        "breakfastIncluded": { "type": "boolean" },
+        "link": { "type": "string", "maxLength": 400 },
+        "note": { "type": "string", "maxLength": 300 },
+        "verified": { "type": "boolean" },
+        "userEntered": { "type": "boolean" },
+        "foundAt": { "type": "number" },
+        "priceHistory": { "type": "array", "description": "Bounded history of up to 50 price points." },
+        "createdBy": { "type": "string", "enum": ["quan", "vy"], "maxLength": 10 },
+        "updatedBy": { "type": "string", "enum": ["quan", "vy"], "maxLength": 10 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "name",
+        "area",
+        "distanceKm",
+        "pricePerNightCNY",
+        "nights",
+        "rating",
+        "ratingSource",
+        "reviewCount",
+        "platform",
+        "cancellationPolicy",
+        "breakfastIncluded",
+        "link",
+        "note",
+        "verified",
+        "userEntered",
+        "foundAt",
+        "priceHistory",
+        "createdBy",
+        "updatedBy",
+        "updatedAt"
+      ]
+    },
+    "UserPhrase": {
+      "title": "UserPhrase",
+      "description": "Custom user-added Mandarin communication phrase stored under phrases collection.",
+      "type": "object",
+      "properties": {
+        "vi": { "type": "string", "maxLength": 160 },
+        "zh": { "type": "string", "maxLength": 200 },
+        "pinyin": { "type": "string", "maxLength": 240 },
+        "category": {
+          "type": "string",
+          "enum": ["greetings", "dining", "shopping", "taxi", "hotel", "payment", "emergency", "directions"],
+          "maxLength": 30
+        },
+        "createdBy": { "type": "string", "enum": ["quan", "vy"], "maxLength": 10 },
+        "updatedBy": { "type": "string", "enum": ["quan", "vy"], "maxLength": 10 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["vi", "zh", "pinyin", "category", "createdBy", "updatedBy", "updatedAt"]
     }
   },
   "firestore": {
@@ -211,7 +344,7 @@
     },
     "/trips/{tripId}/meta/{metaId}": {
       "schema": { "$ref": "#/entities/SeedMeta" },
-      "description": "Seed sentinel document (seed) for trips/gz2027."
+      "description": "Seed sentinel documents (seed, seedLookup) for trips/gz2027."
     },
     "/trips/{tripId}/budgetLines/{budgetId}": {
       "schema": { "$ref": "#/entities/BudgetLine" },
@@ -244,6 +377,18 @@
     "/trips/{tripId}/activityLog/{logId}": {
       "schema": { "$ref": "#/entities/ActivityLog" },
       "description": "Immutable-by-policy change log entries."
+    },
+    "/trips/{tripId}/flightQuotes/{quoteId}": {
+      "schema": { "$ref": "#/entities/FlightQuote" },
+      "description": "Recorded flight quotes for SGN-CAN with price history."
+    },
+    "/trips/{tripId}/hotelQuotes/{quoteId}": {
+      "schema": { "$ref": "#/entities/HotelQuote" },
+      "description": "Shortlisted Guangzhou hotel quotes with CNY/night pricing and history."
+    },
+    "/trips/{tripId}/phrases/{phraseId}": {
+      "schema": { "$ref": "#/entities/UserPhrase" },
+      "description": "Custom user-added phrases merged with static offline phrasebook."
     }
   }
 }

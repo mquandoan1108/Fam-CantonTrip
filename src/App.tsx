@@ -1,16 +1,19 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeftRight,
+  Building2,
   CalendarDays,
   CheckSquare,
   CloudCheck,
   CloudOff,
   Compass,
   History,
+  Languages,
   LayoutDashboard,
   LayoutGrid,
   MapPin,
   MessageSquareQuote,
+  Plane,
   Plus,
   RefreshCw,
   Settings,
@@ -23,8 +26,11 @@ import { AddressCardModal, type AddressCardData } from './components/AddressCard
 import { AuthScreen } from './components/AuthScreen';
 import { BookingsView } from './components/BookingsView';
 import { ChecklistView } from './components/ChecklistView';
+import { CommunicateView } from './components/CommunicateView';
 import { ExpensesView } from './components/ExpensesView';
+import { FlightLookupView } from './components/FlightLookupView';
 import { FxRateView } from './components/FxRateView';
+import { HotelLookupView } from './components/HotelLookupView';
 import { ItineraryView } from './components/ItineraryView';
 import { SealMarkIcon } from './components/LingnanMotifs';
 import { OverviewView } from './components/OverviewView';
@@ -34,7 +40,7 @@ import { QuickExpenseModal } from './components/QuickExpenseModal';
 import { SettingsView } from './components/SettingsView';
 import { TodayView } from './components/TodayView';
 import { useTripData } from './hooks/useTripData';
-import { getTripDayNumber } from './lib/formatters';
+import { formatDateVN, getTripDayNumber } from './lib/formatters';
 import { DEFAULT_SETTINGS } from './lib/seedData';
 import type { Expense, ModuleId } from './types/trip';
 
@@ -55,10 +61,13 @@ const MORE_MODULES: Array<{
   desc: string;
   icon: React.FC<{ className?: string }>;
 }> = [
+  { id: 'flights', label: 'Tra cứu vé', desc: 'SGN → CAN, lịch sử giá', icon: Plane },
+  { id: 'hotels', label: 'Tra cứu KS', desc: 'So sánh & shortlist', icon: Building2 },
   { id: 'bookings', label: 'Đặt chỗ', desc: 'Vé bay, khách sạn, visa', icon: Ticket },
   { id: 'places', label: 'Địa điểm', desc: 'Ăn uống, tham quan, KS', icon: MapPin },
   { id: 'checklist', label: 'Checklist', desc: 'Visa, eSIM, Alipay', icon: CheckSquare },
   { id: 'fx', label: 'Tỷ giá', desc: 'CNY → VND realtime', icon: ArrowLeftRight },
+  { id: 'communicate', label: 'Giao tiếp', desc: '120+ câu offline & dịch', icon: Languages },
   { id: 'phrases', label: 'Cụm từ', desc: '20 câu tiếng Trung', icon: MessageSquareQuote },
   { id: 'log', label: 'Nhật ký', desc: 'Ai sửa gì, lúc nào', icon: History },
   { id: 'settings', label: 'Cài đặt', desc: 'Ngày bay & tài khoản', icon: Settings },
@@ -79,9 +88,11 @@ export default function App() {
     actor,
     authReady,
     authError,
+    isOnline,
     syncStatus,
     loadingData,
     writeError,
+    lookupRulesBlocked,
     fxAutoSync,
     fxFetchState,
     fxSource,
@@ -97,6 +108,9 @@ export default function App() {
     checklist,
     notes,
     activityLog,
+    flightQuotes,
+    hotelQuotes,
+    customPhrases,
     login,
     logout,
     updateSettings,
@@ -116,6 +130,17 @@ export default function App() {
     deleteChecklistItem,
     addNote,
     deleteNote,
+    addFlightQuote,
+    updateFlightQuote,
+    pinFlightQuote,
+    deleteFlightQuote,
+    confirmFlightQuote,
+    addHotelQuote,
+    updateHotelQuote,
+    deleteHotelQuote,
+    confirmHotelQuote,
+    addCustomPhrase,
+    deleteCustomPhrase,
   } = useTripData();
 
   const [activeModule, setActiveModule] = useState<ModuleId>('overview');
@@ -124,6 +149,8 @@ export default function App() {
   const [quickExpenseOpen, setQuickExpenseOpen] = useState(false);
   const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
   const [addressCardPlace, setAddressCardPlace] = useState<AddressCardData | null>(null);
+  const [communicateSheetOpen, setCommunicateSheetOpen] = useState(false);
+  const [translateProvidersVersion, setTranslateProvidersVersion] = useState(0);
 
   // Auto-open "Hôm nay" when current date is within trip dates, else "Tổng quan"
   useEffect(() => {
@@ -344,6 +371,49 @@ export default function App() {
                 />
               )}
 
+              {activeModule === 'flights' && (
+                <FlightLookupView
+                  settings={effectiveSettings}
+                  budgetLines={budgetLines}
+                  flightQuotes={flightQuotes}
+                  isOnline={isOnline}
+                  rulesBlocked={lookupRulesBlocked}
+                  onUpdateStartDate={(newStart) =>
+                    updateSettings(
+                      { startDate: newStart },
+                      `Cập nhật ngày khởi hành (${formatDateVN(newStart)})`
+                    )
+                  }
+                  onAddQuote={addFlightQuote}
+                  onUpdateQuote={updateFlightQuote}
+                  onPinQuote={pinFlightQuote}
+                  onDeleteQuote={deleteFlightQuote}
+                  onConfirmQuote={confirmFlightQuote}
+                  onNavigate={handleSelectModule}
+                />
+              )}
+
+              {activeModule === 'hotels' && (
+                <HotelLookupView
+                  settings={effectiveSettings}
+                  budgetLines={budgetLines}
+                  hotelQuotes={hotelQuotes}
+                  isOnline={isOnline}
+                  rulesBlocked={lookupRulesBlocked}
+                  onUpdateStartDate={(newStart) =>
+                    updateSettings(
+                      { startDate: newStart },
+                      `Cập nhật ngày khởi hành (${formatDateVN(newStart)})`
+                    )
+                  }
+                  onAddHotel={addHotelQuote}
+                  onUpdateHotel={updateHotelQuote}
+                  onDeleteHotel={deleteHotelQuote}
+                  onConfirmHotel={confirmHotelQuote}
+                  onNavigate={handleSelectModule}
+                />
+              )}
+
               {activeModule === 'bookings' && (
                 <BookingsView
                   bookings={bookings}
@@ -390,6 +460,18 @@ export default function App() {
                 />
               )}
 
+              {activeModule === 'communicate' && (
+                <CommunicateView
+                  mode="page"
+                  isOnline={isOnline}
+                  customPhrases={customPhrases}
+                  onAddCustomPhrase={addCustomPhrase}
+                  onDeleteCustomPhrase={deleteCustomPhrase}
+                  onNavigate={handleSelectModule}
+                  translateProvidersVersion={translateProvidersVersion}
+                />
+              )}
+
               {activeModule === 'phrases' && <PhrasesView />}
 
               {activeModule === 'log' && <ActivityLogView logs={activityLog} />}
@@ -400,6 +482,7 @@ export default function App() {
                   actor={actor}
                   userEmail={user.email ?? ''}
                   onUpdateSettings={updateSettings}
+                  onTranslateProvidersChanged={() => setTranslateProvidersVersion((v) => v + 1)}
                   onLogout={logout}
                 />
               )}
@@ -539,6 +622,45 @@ export default function App() {
         place={addressCardPlace}
         onClose={() => setAddressCardPlace(null)}
       />
+
+      {/* Global Floating "Dịch" Button (accessible from EVERY screen, clear of mobile bottom nav & expense buttons) */}
+      <button
+        type="button"
+        onClick={() => setCommunicateSheetOpen(true)}
+        aria-label="Mở sổ cụm từ và công cụ dịch"
+        className="fixed right-4 bottom-[74px] lg:bottom-6 z-30 min-h-[48px] px-4 rounded-full bg-[#C8102E] hover:bg-[#A90D26] text-white shadow-lg border border-white/20 flex items-center gap-2 text-sm font-semibold transition"
+      >
+        <Languages className="w-4 h-4 shrink-0" />
+        <span>Dịch</span>
+      </button>
+
+      {/* Global Communicate Bottom Sheet */}
+      {communicateSheetOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 backdrop-blur-[2px]"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Giao tiếp tiếng Trung"
+          onClick={() => setCommunicateSheetOpen(false)}
+        >
+          <div
+            className="w-full max-w-3xl rounded-t-3xl bg-[#FAF8F5] border-t border-[#E7E2D8] p-4 sm:p-5 pb-8 max-h-[88vh] overflow-y-auto shadow-2xl space-y-3"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="w-10 h-1 bg-[#E7E2D8] rounded-full mx-auto" />
+            <CommunicateView
+              mode="sheet"
+              isOnline={isOnline}
+              customPhrases={customPhrases}
+              onAddCustomPhrase={addCustomPhrase}
+              onDeleteCustomPhrase={deleteCustomPhrase}
+              onCloseSheet={() => setCommunicateSheetOpen(false)}
+              onNavigate={handleSelectModule}
+              translateProvidersVersion={translateProvidersVersion}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

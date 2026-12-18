@@ -25,11 +25,18 @@ import { auth, db, handleFirestoreError, OperationType } from '../lib/firebase';
 import { getActorFromEmail, isAllowedEmail } from '../lib/formatters';
 import { fetchRealtimeCnyVnd } from '../lib/fxRealtime';
 import {
+  getFlightEffectivePrice,
+  sanitizeProviderList,
+} from '../lib/lookupHelpers';
+import {
   buildAuditMeta,
+  DEFAULT_FLIGHT_PROVIDERS,
+  DEFAULT_HOTEL_PROVIDERS,
   DEFAULT_SETTINGS,
   SEED_BOOKINGS,
   SEED_BUDGET_LINES,
   SEED_CHECKLIST,
+  SEED_HOTEL_QUOTES,
   SEED_ITINERARY_DAYS,
   SEED_PLACES,
 } from '../lib/seedData';
@@ -40,12 +47,15 @@ import type {
   BudgetLine,
   ChecklistItem,
   Expense,
+  FlightQuote,
+  HotelQuote,
   ItineraryDay,
   ItineraryStop,
   Place,
   SyncStatus,
   TripNote,
   TripSettings,
+  UserPhrase,
 } from '../types/trip';
 
 const TRIP_ROOT = 'trips/gz2027';
@@ -63,6 +73,27 @@ function toEpochMs(val: unknown): number {
   return Date.now();
 }
 
+function isPermissionDeniedError(err: unknown): boolean {
+  const code =
+    typeof err === 'object' && err !== null && 'code' in err
+      ? String((err as { code?: unknown }).code ?? '')
+      : '';
+  const msg = err instanceof Error ? err.message : String(err);
+  return (
+    code === 'permission-denied' ||
+    /permission[-_\s]?denied|missing or insufficient permissions/i.test(msg)
+  );
+}
+
+function isOfflineError(err: unknown): boolean {
+  const code =
+    typeof err === 'object' && err !== null && 'code' in err
+      ? String((err as { code?: unknown }).code ?? '')
+      : '';
+  const msg = err instanceof Error ? err.message : String(err);
+  return code === 'unavailable' || /offline/i.test(msg);
+}
+
 export function useTripData() {
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
@@ -73,6 +104,7 @@ export function useTripData() {
   const [loadingData, setLoadingData] = useState(true);
   const [pendingMap, setPendingMap] = useState<Record<string, boolean>>({});
   const [writeError, setWriteError] = useState<string | null>(null);
+  const [lookupRulesBlocked, setLookupRulesBlocked] = useState(false);
 
   const [settings, setSettings] = useState<TripSettings | null>(null);
   const [budgetLines, setBudgetLines] = useState<BudgetLine[]>([]);
@@ -83,6 +115,9 @@ export function useTripData() {
   const [checklist, setChecklist] = useState<ChecklistItem[]>([]);
   const [notes, setNotes] = useState<TripNote[]>([]);
   const [activityLog, setActivityLog] = useState<ActivityLogEntry[]>([]);
+  const [flightQuotes, setFlightQuotes] = useState<FlightQuote[]>([]);
+  const [hotelQuotes, setHotelQuotes] = useState<HotelQuote[]>([]);
+  const [customPhrases, setCustomPhrases] = useState<UserPhrase[]>([]);
 
   const [fxAutoSync, setFxAutoSyncState] = useState<boolean>(() => {
     try {
@@ -97,6 +132,7 @@ export function useTripData() {
   const [fxLastCheckedAt, setFxLastCheckedAt] = useState<number>(0);
 
   const seedAttemptedRef = useRef(false);
+  const seedLookupAttemptedRef = useRef(false);
   const settingsRef = useRef<TripSettings | null>(null);
   settingsRef.current = settings;
 
@@ -130,6 +166,7 @@ export function useTripData() {
       setAuthReady(true);
       if (!nextUser) {
         seedAttemptedRef.current = false;
+        seedLookupAttemptedRef.current = false;
         setLoadingData(false);
       }
     });
@@ -246,15 +283,79 @@ export function useTripData() {
 
         await batch.commit();
       } catch (err) {
-        // Ignore if another device already created meta/seed concurrently
-        const msg = err instanceof Error ? err.message : String(err);
-        if (!msg.includes('PERMISSION_DENIED') && !msg.includes('offline')) {
+        // Ignore if another device already created meta/seed concurrently or rules/offline prevent seeding
+        if (!isPermissionDeniedError(err) && !isOfflineError(err)) {
+          const msg = err instanceof Error ? err.message : String(err);
           console.error('Seed check note:', msg);
         }
       }
     }
 
     void ensureSeededOnce();
+  }, [authReady, user, isOnline]);
+
+  // Seed lookup shortlist ONCE ONLY if meta/seedLookup does not exist (does not touch meta/seed)
+  useEffect(() => {
+    if (!authReady || !user || !isAllowedEmail(user.email)) return;
+    if (seedLookupAttemptedRef.current) return;
+    seedLookupAttemptedRef.current = true;
+
+    const currentActor = getActorFromEmail(user.email) ?? 'quan';
+    const currentEmail = user.email ?? '';
+
+    async function ensureSeedLookupOnce() {
+      const lookupMetaRef = doc(db, `${TRIP_ROOT}/meta/seedLookup`);
+      try {
+        const snap = await getDoc(lookupMetaRef);
+        if (snap.exists()) return;
+
+        if (typeof navigator !== 'undefined' && !navigator.onLine) {
+          seedLookupAttemptedRef.current = false;
+          return;
+        }
+
+        const batch = writeBatch(db);
+        const nowServer = serverTimestamp();
+        const nowMs = Date.now();
+
+        batch.set(lookupMetaRef, {
+          seeded: true,
+          version: 1,
+          ...buildAuditMeta(currentActor, nowServer),
+        });
+
+        for (const h of SEED_HOTEL_QUOTES) {
+          const { id, ...rest } = h;
+          batch.set(doc(db, `${TRIP_ROOT}/hotelQuotes/${id}`), {
+            ...rest,
+            foundAt: nowMs,
+            ...buildAuditMeta(currentActor, nowServer),
+          });
+        }
+
+        const logId = createId('log_seed_lookup');
+        batch.set(doc(db, `${TRIP_ROOT}/activityLog/${logId}`), {
+          actor: currentActor,
+          actorEmail: currentEmail.slice(0, 120),
+          action: 'seed',
+          module: 'Tra cứu',
+          summary: 'Nạp danh sách gợi ý 5 khách sạn gần Bắc Kinh Lộ',
+          clientTimestamp: nowMs,
+          ...buildAuditMeta(currentActor, nowServer),
+        });
+
+        await batch.commit();
+      } catch (err) {
+        if (isPermissionDeniedError(err)) {
+          setLookupRulesBlocked(true);
+        } else if (!isOfflineError(err)) {
+          const msg = err instanceof Error ? err.message : String(err);
+          console.error('Seed lookup check note:', msg);
+        }
+      }
+    }
+
+    void ensureSeedLookupOnce();
   }, [authReady, user, isOnline]);
 
   // Real-time listeners with metadata tracking for offline/syncing/synced state
@@ -285,6 +386,8 @@ export function useTripData() {
               fxUpdatedAt: Number(d.fxUpdatedAt || Date.now()),
               budgetTarget: Number(d.budgetTarget || DEFAULT_SETTINGS.budgetTarget),
               budgetCap: Number(d.budgetCap || DEFAULT_SETTINGS.budgetCap),
+              flightProviders: sanitizeProviderList(d.flightProviders, DEFAULT_FLIGHT_PROVIDERS),
+              hotelProviders: sanitizeProviderList(d.hotelProviders, DEFAULT_HOTEL_PROVIDERS),
               createdBy: d.createdBy || 'quan',
               updatedBy: d.updatedBy || 'quan',
               updatedAt: toEpochMs(d.updatedAt),
@@ -491,6 +594,98 @@ export function useTripData() {
       setActivityLog
     );
 
+    attachList<FlightQuote>(
+      'flightQuotes',
+      `${TRIP_ROOT}/flightQuotes`,
+      query(collection(db, `${TRIP_ROOT}/flightQuotes`), limit(200)),
+      (id, d) => ({
+        id,
+        from: String(d.from || 'SGN'),
+        to: String(d.to || 'CAN'),
+        departDate: String(d.departDate || ''),
+        returnDate: String(d.returnDate || ''),
+        adults: Number(d.adults || 2),
+        provider: String(d.provider || ''),
+        airline: String(d.airline || ''),
+        outboundDepartTime: String(d.outboundDepartTime || ''),
+        outboundArriveTime: String(d.outboundArriveTime || ''),
+        inboundDepartTime: String(d.inboundDepartTime || ''),
+        inboundArriveTime: String(d.inboundArriveTime || ''),
+        direct: Boolean(d.direct),
+        checkedBaggageIncluded: Boolean(d.checkedBaggageIncluded),
+        priceVND: Number(d.priceVND || 0),
+        nightRoomExtraVND: Number(d.nightRoomExtraVND || 0),
+        link: String(d.link || ''),
+        note: String(d.note || ''),
+        pinned: Boolean(d.pinned),
+        foundAt: Number(d.foundAt || Date.now()),
+        userEntered: d.userEntered !== false,
+        priceHistory: Array.isArray(d.priceHistory) ? d.priceHistory : [],
+        createdBy: d.createdBy || 'quan',
+        updatedBy: d.updatedBy || 'quan',
+        updatedAt: toEpochMs(d.updatedAt),
+      }),
+      (items) => {
+        setLookupRulesBlocked(false);
+        const sorted = [...items].sort((a, b) => getFlightEffectivePrice(a) - getFlightEffectivePrice(b));
+        setFlightQuotes(sorted);
+      }
+    );
+
+    attachList<HotelQuote>(
+      'hotelQuotes',
+      `${TRIP_ROOT}/hotelQuotes`,
+      query(collection(db, `${TRIP_ROOT}/hotelQuotes`), limit(200)),
+      (id, d) => ({
+        id,
+        name: String(d.name || ''),
+        area: String(d.area || ''),
+        distanceKm: Number(d.distanceKm || 0),
+        pricePerNightCNY: Number(d.pricePerNightCNY || 0),
+        nights: Number(d.nights || 4),
+        rating: String(d.rating || ''),
+        ratingSource: String(d.ratingSource || ''),
+        reviewCount: Number(d.reviewCount || 0),
+        platform: String(d.platform || ''),
+        cancellationPolicy: String(d.cancellationPolicy || ''),
+        breakfastIncluded: Boolean(d.breakfastIncluded),
+        link: String(d.link || ''),
+        note: String(d.note || ''),
+        verified: Boolean(d.verified),
+        userEntered: Boolean(d.userEntered),
+        foundAt: Number(d.foundAt || Date.now()),
+        priceHistory: Array.isArray(d.priceHistory) ? d.priceHistory : [],
+        createdBy: d.createdBy || 'quan',
+        updatedBy: d.updatedBy || 'quan',
+        updatedAt: toEpochMs(d.updatedAt),
+      }),
+      (items) => {
+        setLookupRulesBlocked(false);
+        const sorted = [...items].sort((a, b) => a.distanceKm - b.distanceKm);
+        setHotelQuotes(sorted);
+      }
+    );
+
+    attachList<UserPhrase>(
+      'phrases',
+      `${TRIP_ROOT}/phrases`,
+      query(collection(db, `${TRIP_ROOT}/phrases`), limit(300)),
+      (id, d) => ({
+        id,
+        vi: String(d.vi || ''),
+        zh: String(d.zh || ''),
+        pinyin: String(d.pinyin || ''),
+        category: d.category || 'greetings',
+        createdBy: d.createdBy || 'quan',
+        updatedBy: d.updatedBy || 'quan',
+        updatedAt: toEpochMs(d.updatedAt),
+      }),
+      (items) => {
+        const sorted = [...items].sort((a, b) => Number(b.updatedAt || 0) - Number(a.updatedAt || 0));
+        setCustomPhrases(sorted);
+      }
+    );
+
     return () => {
       unsubs.forEach((u) => u());
     };
@@ -637,28 +832,46 @@ export function useTripData() {
 
   // Domain mutation actions
   const updateSettings = useCallback(
-    (patch: Partial<Pick<TripSettings, 'startDate' | 'fxCnyVnd' | 'fxUpdatedAt' | 'budgetTarget' | 'budgetCap'>>, logSummary: string) => {
+    (
+      patch: Partial<
+        Pick<
+          TripSettings,
+          'startDate' | 'fxCnyVnd' | 'fxUpdatedAt' | 'budgetTarget' | 'budgetCap' | 'flightProviders' | 'hotelProviders'
+        >
+      >,
+      logSummary: string
+    ) => {
       const current = settings ?? {
         ...DEFAULT_SETTINGS,
         createdBy: actor,
         updatedBy: actor,
         updatedAt: Date.now(),
       };
+      const nextFlightProviders = patch.flightProviders
+        ? sanitizeProviderList(patch.flightProviders, DEFAULT_FLIGHT_PROVIDERS)
+        : current.flightProviders;
+      const nextHotelProviders = patch.hotelProviders
+        ? sanitizeProviderList(patch.hotelProviders, DEFAULT_HOTEL_PROVIDERS)
+        : current.hotelProviders;
+
       commitWithLog('update', 'Cài đặt', logSummary, `${TRIP_ROOT}/settings/main`, (batch, nowServer) => {
-        batch.set(
-          doc(db, `${TRIP_ROOT}/settings/main`),
-          {
-            startDate: patch.startDate ?? current.startDate,
-            fxCnyVnd: patch.fxCnyVnd ?? current.fxCnyVnd,
-            fxUpdatedAt: patch.fxUpdatedAt ?? current.fxUpdatedAt,
-            budgetTarget: patch.budgetTarget ?? current.budgetTarget,
-            budgetCap: patch.budgetCap ?? current.budgetCap,
-            createdBy: current.createdBy ?? actor,
-            updatedBy: actor,
-            updatedAt: nowServer,
-          },
-          { merge: true }
-        );
+        const payload: Record<string, unknown> = {
+          startDate: patch.startDate ?? current.startDate,
+          fxCnyVnd: patch.fxCnyVnd ?? current.fxCnyVnd,
+          fxUpdatedAt: patch.fxUpdatedAt ?? current.fxUpdatedAt,
+          budgetTarget: patch.budgetTarget ?? current.budgetTarget,
+          budgetCap: patch.budgetCap ?? current.budgetCap,
+          createdBy: current.createdBy ?? actor,
+          updatedBy: actor,
+          updatedAt: nowServer,
+        };
+        if (nextFlightProviders) {
+          payload.flightProviders = nextFlightProviders;
+        }
+        if (nextHotelProviders) {
+          payload.hotelProviders = nextHotelProviders;
+        }
+        batch.set(doc(db, `${TRIP_ROOT}/settings/main`), payload, { merge: true });
       });
     },
     [actor, commitWithLog, settings]
@@ -1054,6 +1267,457 @@ export function useTripData() {
     [commitWithLog]
   );
 
+  // Module 11: Flight Quotes
+  const addFlightQuote = useCallback(
+    (input: Omit<FlightQuote, 'id' | 'createdBy' | 'updatedBy' | 'updatedAt' | 'priceHistory' | 'foundAt' | 'userEntered'>) => {
+      const id = createId('fq');
+      const nowMs = Date.now();
+      const safeAirline = input.airline.trim().slice(0, 80) || 'Chưa rõ hãng';
+      const safeProvider = input.provider.trim().slice(0, 80) || 'Tự nhập';
+      const safePrice = Math.max(1, Math.min(500_000_000, Math.round(input.priceVND)));
+      const safeExtra = Math.max(0, Math.min(100_000_000, Math.round(input.nightRoomExtraVND || 0)));
+
+      commitWithLog(
+        'create',
+        'Tra cứu vé',
+        `Ghi giá vé ${safeAirline} (${safePrice.toLocaleString('vi-VN')} ₫)`,
+        `${TRIP_ROOT}/flightQuotes/${id}`,
+        (batch, nowServer) => {
+          if (input.pinned) {
+            for (const q of flightQuotes) {
+              if (q.pinned) {
+                batch.update(doc(db, `${TRIP_ROOT}/flightQuotes/${q.id}`), {
+                  pinned: false,
+                  updatedBy: actor,
+                  updatedAt: nowServer,
+                });
+              }
+            }
+          }
+          batch.set(doc(db, `${TRIP_ROOT}/flightQuotes/${id}`), {
+            from: (input.from || 'SGN').trim().toUpperCase().slice(0, 10),
+            to: (input.to || 'CAN').trim().toUpperCase().slice(0, 10),
+            departDate: input.departDate,
+            returnDate: input.returnDate,
+            adults: Math.max(1, Math.min(20, Math.round(input.adults || 2))),
+            provider: safeProvider,
+            airline: safeAirline,
+            outboundDepartTime: input.outboundDepartTime.trim().slice(0, 10),
+            outboundArriveTime: input.outboundArriveTime.trim().slice(0, 10),
+            inboundDepartTime: input.inboundDepartTime.trim().slice(0, 10),
+            inboundArriveTime: input.inboundArriveTime.trim().slice(0, 10),
+            direct: Boolean(input.direct),
+            checkedBaggageIncluded: Boolean(input.checkedBaggageIncluded),
+            priceVND: safePrice,
+            nightRoomExtraVND: safeExtra,
+            link: input.link.trim().slice(0, 400),
+            note: input.note.trim().slice(0, 300),
+            pinned: Boolean(input.pinned),
+            foundAt: nowMs,
+            userEntered: true,
+            priceHistory: [{ priceVND: safePrice, foundAt: nowMs, provider: safeProvider }],
+            createdBy: actor,
+            updatedBy: actor,
+            updatedAt: nowServer,
+          });
+        }
+      );
+    },
+    [actor, commitWithLog, flightQuotes]
+  );
+
+  const updateFlightQuote = useCallback(
+    (
+      quote: FlightQuote,
+      patch: Partial<Omit<FlightQuote, 'id' | 'createdBy' | 'updatedBy' | 'updatedAt'>>,
+      appendPricePoint = false
+    ) => {
+      const nowMs = Date.now();
+      const merged = { ...quote, ...patch };
+      const safeAirline = merged.airline.trim().slice(0, 80) || quote.airline;
+      const safeProvider = merged.provider.trim().slice(0, 80) || quote.provider;
+      const safePrice = Math.max(1, Math.min(500_000_000, Math.round(merged.priceVND)));
+      const safeExtra = Math.max(0, Math.min(100_000_000, Math.round(merged.nightRoomExtraVND || 0)));
+
+      let nextHistory = Array.isArray(quote.priceHistory) ? [...quote.priceHistory] : [];
+      if (appendPricePoint || safePrice !== quote.priceVND) {
+        nextHistory = [
+          ...nextHistory,
+          { priceVND: safePrice, foundAt: nowMs, provider: safeProvider },
+        ].slice(-50);
+      }
+
+      commitWithLog(
+        'update',
+        'Tra cứu vé',
+        `Cập nhật giá vé ${safeAirline} (${safePrice.toLocaleString('vi-VN')} ₫)`,
+        `${TRIP_ROOT}/flightQuotes/${quote.id}`,
+        (batch, nowServer) => {
+          batch.update(doc(db, `${TRIP_ROOT}/flightQuotes/${quote.id}`), {
+            from: (merged.from || 'SGN').trim().toUpperCase().slice(0, 10),
+            to: (merged.to || 'CAN').trim().toUpperCase().slice(0, 10),
+            departDate: merged.departDate,
+            returnDate: merged.returnDate,
+            adults: Math.max(1, Math.min(20, Math.round(merged.adults || 2))),
+            provider: safeProvider,
+            airline: safeAirline,
+            outboundDepartTime: merged.outboundDepartTime.trim().slice(0, 10),
+            outboundArriveTime: merged.outboundArriveTime.trim().slice(0, 10),
+            inboundDepartTime: merged.inboundDepartTime.trim().slice(0, 10),
+            inboundArriveTime: merged.inboundArriveTime.trim().slice(0, 10),
+            direct: Boolean(merged.direct),
+            checkedBaggageIncluded: Boolean(merged.checkedBaggageIncluded),
+            priceVND: safePrice,
+            nightRoomExtraVND: safeExtra,
+            link: merged.link.trim().slice(0, 400),
+            note: merged.note.trim().slice(0, 300),
+            pinned: Boolean(merged.pinned),
+            foundAt: nowMs,
+            userEntered: true,
+            priceHistory: nextHistory,
+            updatedBy: actor,
+            updatedAt: nowServer,
+          });
+        }
+      );
+    },
+    [actor, commitWithLog]
+  );
+
+  const pinFlightQuote = useCallback(
+    (quote: FlightQuote) => {
+      const nextPinned = !quote.pinned;
+      commitWithLog(
+        'toggle',
+        'Tra cứu vé',
+        nextPinned ? `Ghim phương án "${quote.airline}" đang cân nhắc` : `Bỏ ghim "${quote.airline}"`,
+        `${TRIP_ROOT}/flightQuotes/${quote.id}`,
+        (batch, nowServer) => {
+          if (nextPinned) {
+            for (const q of flightQuotes) {
+              if (q.id !== quote.id && q.pinned) {
+                batch.update(doc(db, `${TRIP_ROOT}/flightQuotes/${q.id}`), {
+                  pinned: false,
+                  updatedBy: actor,
+                  updatedAt: nowServer,
+                });
+              }
+            }
+          }
+          batch.update(doc(db, `${TRIP_ROOT}/flightQuotes/${quote.id}`), {
+            pinned: nextPinned,
+            updatedBy: actor,
+            updatedAt: nowServer,
+          });
+        }
+      );
+    },
+    [actor, commitWithLog, flightQuotes]
+  );
+
+  const deleteFlightQuote = useCallback(
+    (quote: FlightQuote) => {
+      commitWithLog(
+        'delete',
+        'Tra cứu vé',
+        `Xóa báo giá vé "${quote.airline}"`,
+        `${TRIP_ROOT}/flightQuotes/${quote.id}`,
+        (batch) => {
+          batch.delete(doc(db, `${TRIP_ROOT}/flightQuotes/${quote.id}`));
+        }
+      );
+    },
+    [commitWithLog]
+  );
+
+  const confirmFlightQuote = useCallback(
+    (quote: FlightQuote) => {
+      const totalVND = Math.min(500_000_000, getFlightEffectivePrice(quote));
+      const bookingId = createId('bkg_flt');
+      const flightBudgetLine = budgetLines.find((b) => b.categoryKey === 'flight');
+      const noteParts = [
+        'Đã chọn, chưa đặt',
+        `${quote.direct ? 'Bay thẳng' : 'Nối chuyến'}`,
+        `${quote.checkedBaggageIncluded ? 'Gồm hành lý ký gửi' : 'Chưa gồm ký gửi'}`,
+        quote.nightRoomExtraVND > 0
+          ? `Gồm phụ phí giữ phòng đêm ${quote.nightRoomExtraVND.toLocaleString('vi-VN')} ₫`
+          : '',
+        quote.note,
+      ]
+        .filter(Boolean)
+        .join(' · ')
+        .slice(0, 300);
+
+      commitWithLog(
+        'create',
+        'Tra cứu vé',
+        `Chốt phương án vé "${quote.airline}" (${totalVND.toLocaleString('vi-VN')} ₫) vào Đặt chỗ & Ngân sách`,
+        `${TRIP_ROOT}/bookings/${bookingId}`,
+        (batch, nowServer) => {
+          batch.set(doc(db, `${TRIP_ROOT}/bookings/${bookingId}`), {
+            type: 'flight',
+            title: `Vé bay ${quote.airline} (${quote.from} ↔ ${quote.to})`.slice(0, 120),
+            provider: quote.provider.slice(0, 120),
+            confirmationCode: '',
+            dateFrom: quote.departDate.slice(0, 20),
+            dateTo: quote.returnDate.slice(0, 20),
+            amountVND: totalVND,
+            status: 'pending',
+            note: noteParts,
+            createdBy: actor,
+            updatedBy: actor,
+            updatedAt: nowServer,
+          });
+
+          if (flightBudgetLine) {
+            batch.update(doc(db, `${TRIP_ROOT}/budgetLines/${flightBudgetLine.id}`), {
+              label: flightBudgetLine.label,
+              plannedVND: totalVND,
+              order: flightBudgetLine.order,
+              updatedBy: actor,
+              updatedAt: nowServer,
+            });
+          }
+        }
+      );
+    },
+    [actor, budgetLines, commitWithLog]
+  );
+
+  // Module 12: Hotel Quotes
+  const addHotelQuote = useCallback(
+    (
+      input: Omit<HotelQuote, 'id' | 'createdBy' | 'updatedBy' | 'updatedAt' | 'priceHistory' | 'foundAt'>,
+      fxRate: number
+    ) => {
+      const id = createId('hq');
+      const nowMs = Date.now();
+      const safeName = input.name.trim().slice(0, 120) || 'Khách sạn mới';
+      const safeCNY = Math.max(0, Math.min(100_000, Number(input.pricePerNightCNY || 0)));
+      const safeNights = Math.max(1, Math.min(30, Math.round(input.nights || 4)));
+      const safePlatform = input.platform.trim().slice(0, 80) || 'Tự nhập';
+      const totalVND = safeCNY > 0 ? Math.min(500_000_000, Math.round(safeCNY * safeNights * fxRate)) : 0;
+
+      const initialHistory =
+        safeCNY > 0
+          ? [
+              {
+                pricePerNightCNY: safeCNY,
+                fxRate: Math.round(fxRate),
+                totalVND,
+                recordedAt: nowMs,
+                platform: safePlatform,
+              },
+            ]
+          : [];
+
+      commitWithLog(
+        'create',
+        'Tra cứu KS',
+        `Thêm khách sạn "${safeName}"${safeCNY > 0 ? ` (${safeCNY} ¥/đêm)` : ''}`,
+        `${TRIP_ROOT}/hotelQuotes/${id}`,
+        (batch, nowServer) => {
+          batch.set(doc(db, `${TRIP_ROOT}/hotelQuotes/${id}`), {
+            name: safeName,
+            area: input.area.trim().slice(0, 120),
+            distanceKm: Math.max(0, Math.min(200, Number(input.distanceKm || 0))),
+            pricePerNightCNY: safeCNY,
+            nights: safeNights,
+            rating: input.rating.trim().slice(0, 40),
+            ratingSource: input.ratingSource.trim().slice(0, 80),
+            reviewCount: Math.max(0, Math.min(10_000_000, Math.round(input.reviewCount || 0))),
+            platform: safePlatform,
+            cancellationPolicy: input.cancellationPolicy.trim().slice(0, 160),
+            breakfastIncluded: Boolean(input.breakfastIncluded),
+            link: input.link.trim().slice(0, 400),
+            note: input.note.trim().slice(0, 300),
+            verified: Boolean(input.verified),
+            userEntered: Boolean(input.userEntered),
+            foundAt: nowMs,
+            priceHistory: initialHistory,
+            createdBy: actor,
+            updatedBy: actor,
+            updatedAt: nowServer,
+          });
+        }
+      );
+    },
+    [actor, commitWithLog]
+  );
+
+  const updateHotelQuote = useCallback(
+    (
+      hotel: HotelQuote,
+      patch: Partial<Omit<HotelQuote, 'id' | 'createdBy' | 'updatedBy' | 'updatedAt'>>,
+      fxRate: number,
+      appendPricePoint = false
+    ) => {
+      const nowMs = Date.now();
+      const merged = { ...hotel, ...patch };
+      const safeName = merged.name.trim().slice(0, 120) || hotel.name;
+      const safeCNY = Math.max(0, Math.min(100_000, Number(merged.pricePerNightCNY || 0)));
+      const safeNights = Math.max(1, Math.min(30, Math.round(merged.nights || 4)));
+      const safePlatform = merged.platform.trim().slice(0, 80) || 'Tự nhập';
+      const totalVND = safeCNY > 0 ? Math.min(500_000_000, Math.round(safeCNY * safeNights * fxRate)) : 0;
+
+      let nextHistory = Array.isArray(hotel.priceHistory) ? [...hotel.priceHistory] : [];
+      if (safeCNY > 0 && (appendPricePoint || safeCNY !== hotel.pricePerNightCNY)) {
+        nextHistory = [
+          ...nextHistory,
+          {
+            pricePerNightCNY: safeCNY,
+            fxRate: Math.round(fxRate),
+            totalVND,
+            recordedAt: nowMs,
+            platform: safePlatform,
+          },
+        ].slice(-50);
+      }
+
+      commitWithLog(
+        'update',
+        'Tra cứu KS',
+        `Cập nhật "${safeName}"${safeCNY > 0 ? ` (${safeCNY} ¥/đêm)` : ''}`,
+        `${TRIP_ROOT}/hotelQuotes/${hotel.id}`,
+        (batch, nowServer) => {
+          batch.update(doc(db, `${TRIP_ROOT}/hotelQuotes/${hotel.id}`), {
+            name: safeName,
+            area: merged.area.trim().slice(0, 120),
+            distanceKm: Math.max(0, Math.min(200, Number(merged.distanceKm || 0))),
+            pricePerNightCNY: safeCNY,
+            nights: safeNights,
+            rating: merged.rating.trim().slice(0, 40),
+            ratingSource: merged.ratingSource.trim().slice(0, 80),
+            reviewCount: Math.max(0, Math.min(10_000_000, Math.round(merged.reviewCount || 0))),
+            platform: safePlatform,
+            cancellationPolicy: merged.cancellationPolicy.trim().slice(0, 160),
+            breakfastIncluded: Boolean(merged.breakfastIncluded),
+            link: merged.link.trim().slice(0, 400),
+            note: merged.note.trim().slice(0, 300),
+            verified: Boolean(merged.verified),
+            userEntered: Boolean(merged.userEntered),
+            foundAt: nowMs,
+            priceHistory: nextHistory,
+            updatedBy: actor,
+            updatedAt: nowServer,
+          });
+        }
+      );
+    },
+    [actor, commitWithLog]
+  );
+
+  const deleteHotelQuote = useCallback(
+    (hotel: HotelQuote) => {
+      commitWithLog(
+        'delete',
+        'Tra cứu KS',
+        `Xóa khách sạn "${hotel.name}" khỏi shortlist`,
+        `${TRIP_ROOT}/hotelQuotes/${hotel.id}`,
+        (batch) => {
+          batch.delete(doc(db, `${TRIP_ROOT}/hotelQuotes/${hotel.id}`));
+        }
+      );
+    },
+    [commitWithLog]
+  );
+
+  const confirmHotelQuote = useCallback(
+    (hotel: HotelQuote, checkinDate: string, checkoutDate: string, totalVND: number) => {
+      const safeTotal = Math.max(0, Math.min(500_000_000, Math.round(totalVND)));
+      const bookingId = createId('bkg_htl');
+      const hotelBudgetLine = budgetLines.find((b) => b.categoryKey === 'hotel');
+      const noteParts = [
+        'Đã chọn, chưa đặt',
+        `${hotel.pricePerNightCNY} ¥/đêm × ${hotel.nights} đêm`,
+        hotel.breakfastIncluded ? 'Có bữa sáng' : 'Không bữa sáng',
+        hotel.cancellationPolicy ? `Hủy: ${hotel.cancellationPolicy}` : '',
+      ]
+        .filter(Boolean)
+        .join(' · ')
+        .slice(0, 300);
+
+      commitWithLog(
+        'create',
+        'Tra cứu KS',
+        `Chốt khách sạn "${hotel.name}" (${safeTotal.toLocaleString('vi-VN')} ₫) vào Đặt chỗ & Ngân sách`,
+        `${TRIP_ROOT}/bookings/${bookingId}`,
+        (batch, nowServer) => {
+          batch.set(doc(db, `${TRIP_ROOT}/bookings/${bookingId}`), {
+            type: 'hotel',
+            title: hotel.name.slice(0, 120),
+            provider: (hotel.platform || 'Tự nhập').slice(0, 120),
+            confirmationCode: '',
+            dateFrom: checkinDate.slice(0, 20),
+            dateTo: checkoutDate.slice(0, 20),
+            amountVND: safeTotal,
+            status: 'pending',
+            note: noteParts,
+            createdBy: actor,
+            updatedBy: actor,
+            updatedAt: nowServer,
+          });
+
+          if (hotelBudgetLine && safeTotal > 0) {
+            batch.update(doc(db, `${TRIP_ROOT}/budgetLines/${hotelBudgetLine.id}`), {
+              label: hotelBudgetLine.label,
+              plannedVND: safeTotal,
+              order: hotelBudgetLine.order,
+              updatedBy: actor,
+              updatedAt: nowServer,
+            });
+          }
+        }
+      );
+    },
+    [actor, budgetLines, commitWithLog]
+  );
+
+  // Module 13: Custom Phrases (Firestore collection `phrases`)
+  const addCustomPhrase = useCallback(
+    (input: Omit<UserPhrase, 'id' | 'createdBy' | 'updatedBy' | 'updatedAt'>) => {
+      const id = createId('phr');
+      const safeVi = input.vi.trim().slice(0, 160);
+      const safeZh = input.zh.trim().slice(0, 200);
+      const safePinyin = input.pinyin.trim().slice(0, 240);
+      if (!safeVi || !safeZh) return;
+
+      commitWithLog(
+        'create',
+        'Giao tiếp',
+        `Thêm cụm từ riêng "${safeVi}"`,
+        `${TRIP_ROOT}/phrases/${id}`,
+        (batch, nowServer) => {
+          batch.set(doc(db, `${TRIP_ROOT}/phrases/${id}`), {
+            vi: safeVi,
+            zh: safeZh,
+            pinyin: safePinyin,
+            category: input.category,
+            createdBy: actor,
+            updatedBy: actor,
+            updatedAt: nowServer,
+          });
+        }
+      );
+    },
+    [actor, commitWithLog]
+  );
+
+  const deleteCustomPhrase = useCallback(
+    (phrase: UserPhrase) => {
+      commitWithLog(
+        'delete',
+        'Giao tiếp',
+        `Xóa cụm từ riêng "${phrase.vi}"`,
+        `${TRIP_ROOT}/phrases/${phrase.id}`,
+        (batch) => {
+          batch.delete(doc(db, `${TRIP_ROOT}/phrases/${phrase.id}`));
+        }
+      );
+    },
+    [commitWithLog]
+  );
+
   return {
     user,
     actor,
@@ -1063,6 +1727,7 @@ export function useTripData() {
     syncStatus,
     loadingData,
     writeError,
+    lookupRulesBlocked,
     fxAutoSync,
     fxFetchState,
     fxSource,
@@ -1078,6 +1743,9 @@ export function useTripData() {
     checklist,
     notes,
     activityLog,
+    flightQuotes,
+    hotelQuotes,
+    customPhrases,
     login,
     logout,
     updateSettings,
@@ -1097,5 +1765,16 @@ export function useTripData() {
     deleteChecklistItem,
     addNote,
     deleteNote,
+    addFlightQuote,
+    updateFlightQuote,
+    pinFlightQuote,
+    deleteFlightQuote,
+    confirmFlightQuote,
+    addHotelQuote,
+    updateHotelQuote,
+    deleteHotelQuote,
+    confirmHotelQuote,
+    addCustomPhrase,
+    deleteCustomPhrase,
   };
 }
