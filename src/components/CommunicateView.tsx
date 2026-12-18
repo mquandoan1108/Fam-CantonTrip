@@ -58,6 +58,7 @@ interface CommunicateViewProps {
   mode?: 'page' | 'sheet';
   isOnline: boolean;
   customPhrases: UserPhrase[];
+  phrasesRulesBlocked?: boolean;
   azureConfig?: AzureTranslationConfig;
   onAddCustomPhrase: (
     data: Omit<UserPhrase, 'id' | 'createdBy' | 'updatedBy' | 'updatedAt'>
@@ -72,6 +73,7 @@ export const CommunicateView: React.FC<CommunicateViewProps> = ({
   mode = 'page',
   isOnline,
   customPhrases,
+  phrasesRulesBlocked = false,
   azureConfig,
   onAddCustomPhrase,
   onDeleteCustomPhrase,
@@ -570,6 +572,20 @@ export const CommunicateView: React.FC<CommunicateViewProps> = ({
               </form>
             )}
           </LingnanCard>
+
+          {/* Notice if Firestore rules for phrases collection have not been deployed yet */}
+          {phrasesRulesBlocked && (
+            <div
+              role="note"
+              className="rounded-xl bg-[#FFFBEB] border border-[#FDE68A] px-3.5 py-2.5 text-xs text-[#92400E] flex items-start gap-2"
+            >
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-[#B45309]" />
+              <span>
+                132 cụm từ offline vẫn hoạt động bình thường. Để lưu/đồng bộ thêm &ldquo;cụm từ riêng&rdquo; qua Firestore, hãy deploy file{' '}
+                <code className="font-mono font-semibold">firestore.rules</code> mới nhất lên Firebase Console.
+              </span>
+            </div>
+          )}
 
           {/* Required safety warning for Ăn uống và dị ứng & Khẩn cấp và y tế */}
           {showCategorySafetyBanner && (

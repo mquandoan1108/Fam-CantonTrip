@@ -93,6 +93,7 @@ export default function App() {
     loadingData,
     writeError,
     lookupRulesBlocked,
+    phrasesRulesBlocked,
     fxAutoSync,
     fxFetchState,
     fxSource,
@@ -472,6 +473,7 @@ export default function App() {
                   mode="page"
                   isOnline={isOnline}
                   customPhrases={customPhrases}
+                  phrasesRulesBlocked={phrasesRulesBlocked}
                   azureConfig={azureTranslationConfig}
                   onAddCustomPhrase={addCustomPhrase}
                   onDeleteCustomPhrase={deleteCustomPhrase}
@@ -661,6 +663,7 @@ export default function App() {
               mode="sheet"
               isOnline={isOnline}
               customPhrases={customPhrases}
+              phrasesRulesBlocked={phrasesRulesBlocked}
               azureConfig={azureTranslationConfig}
               onAddCustomPhrase={addCustomPhrase}
               onDeleteCustomPhrase={deleteCustomPhrase}

@@ -15,6 +15,7 @@ import {
   query,
   serverTimestamp,
   setDoc,
+  updateDoc,
   writeBatch,
   type DocumentData,
   type Query,
@@ -105,6 +106,7 @@ export function useTripData() {
   const [pendingMap, setPendingMap] = useState<Record<string, boolean>>({});
   const [writeError, setWriteError] = useState<string | null>(null);
   const [lookupRulesBlocked, setLookupRulesBlocked] = useState(false);
+  const [phrasesRulesBlocked, setPhrasesRulesBlocked] = useState(false);
 
   const [settings, setSettings] = useState<TripSettings | null>(null);
   const [budgetLines, setBudgetLines] = useState<BudgetLine[]>([]);
@@ -133,6 +135,7 @@ export function useTripData() {
 
   const seedAttemptedRef = useRef(false);
   const seedLookupAttemptedRef = useRef(false);
+  const settingsDocExistsRef = useRef(false);
   const settingsRef = useRef<TripSettings | null>(null);
   settingsRef.current = settings;
 
@@ -378,6 +381,7 @@ export function useTripData() {
         { includeMetadataChanges: true },
         (snap) => {
           markPending('settings', snap.metadata.hasPendingWrites);
+          settingsDocExistsRef.current = snap.exists();
           if (snap.exists()) {
             const d = snap.data({ serverTimestamps: 'estimate' });
             setSettings({
@@ -405,7 +409,21 @@ export function useTripData() {
           }
           setLoadingData(false);
         },
-        (err) => handleFirestoreError(err, OperationType.GET, `${TRIP_ROOT}/settings/main`)
+        (err) => {
+          if (isPermissionDeniedError(err) || isOfflineError(err)) {
+            setSettings((prev) =>
+              prev ?? {
+                ...DEFAULT_SETTINGS,
+                createdBy: 'quan',
+                updatedBy: 'quan',
+                updatedAt: Date.now(),
+              }
+            );
+            setLoadingData(false);
+            return;
+          }
+          handleFirestoreError(err, OperationType.GET, `${TRIP_ROOT}/settings/main`);
+        }
       )
     );
 
@@ -414,7 +432,8 @@ export function useTripData() {
       path: string,
       q: Query<DocumentData>,
       mapper: (id: string, data: DocumentData) => T,
-      setter: (items: T[]) => void
+      setter: (items: T[]) => void,
+      onPermissionDenied?: () => void
     ) => {
       const u = onSnapshot(
         q,
@@ -426,7 +445,13 @@ export function useTripData() {
           );
           setter(list);
         },
-        (err: unknown) => handleFirestoreError(err, OperationType.LIST, path)
+        (err: unknown) => {
+          if (onPermissionDenied && isPermissionDeniedError(err)) {
+            onPermissionDenied();
+            return;
+          }
+          handleFirestoreError(err, OperationType.LIST, path);
+        }
       );
       unsubs.push(u);
     };
@@ -632,6 +657,10 @@ export function useTripData() {
         setLookupRulesBlocked(false);
         const sorted = [...items].sort((a, b) => getFlightEffectivePrice(a) - getFlightEffectivePrice(b));
         setFlightQuotes(sorted);
+      },
+      () => {
+        setLookupRulesBlocked(true);
+        setFlightQuotes([]);
       }
     );
 
@@ -666,6 +695,10 @@ export function useTripData() {
         setLookupRulesBlocked(false);
         const sorted = [...items].sort((a, b) => a.distanceKm - b.distanceKm);
         setHotelQuotes(sorted);
+      },
+      () => {
+        setLookupRulesBlocked(true);
+        setHotelQuotes([]);
       }
     );
 
@@ -685,8 +718,13 @@ export function useTripData() {
         updatedAt: toEpochMs(d.updatedAt),
       }),
       (items) => {
+        setPhrasesRulesBlocked(false);
         const sorted = [...items].sort((a, b) => Number(b.updatedAt || 0) - Number(a.updatedAt || 0));
         setCustomPhrases(sorted);
+      },
+      () => {
+        setPhrasesRulesBlocked(true);
+        setCustomPhrases([]);
       }
     );
 
@@ -726,19 +764,30 @@ export function useTripData() {
 
         if (current) {
           if (rateChanged) {
-            const payload = {
+            const settingsDocRef = doc(db, `${TRIP_ROOT}/settings/main`);
+            const updatePayload = {
+              fxCnyVnd: result.rate,
+              fxUpdatedAt: result.fetchedAt,
+              updatedBy: actor,
+              updatedAt: serverTimestamp(),
+            };
+            const createPayload = {
               startDate: current.startDate,
               fxCnyVnd: result.rate,
               fxUpdatedAt: result.fetchedAt,
               budgetTarget: current.budgetTarget,
               budgetCap: current.budgetCap,
-              createdBy: current.createdBy ?? actor,
+              createdBy: actor,
               updatedBy: actor,
               updatedAt: serverTimestamp(),
             };
             if (writeLogIfChanged) {
               const batch = writeBatch(db);
-              batch.set(doc(db, `${TRIP_ROOT}/settings/main`), payload, { merge: true });
+              if (settingsDocExistsRef.current) {
+                batch.update(settingsDocRef, updatePayload);
+              } else {
+                batch.set(settingsDocRef, createPayload, { merge: true });
+              }
               const logId = createId('log');
               batch.set(doc(db, `${TRIP_ROOT}/activityLog/${logId}`), {
                 actor,
@@ -752,8 +801,10 @@ export function useTripData() {
                 updatedAt: serverTimestamp(),
               });
               batch.commit().catch(() => {});
+            } else if (settingsDocExistsRef.current) {
+              updateDoc(settingsDocRef, updatePayload).catch(() => {});
             } else {
-              setDoc(doc(db, `${TRIP_ROOT}/settings/main`), payload, { merge: true }).catch(() => {});
+              setDoc(settingsDocRef, createPayload, { merge: true }).catch(() => {});
             }
           } else {
             // Update timestamp silently in local view without burning Firestore writes if integer rate is unchanged
@@ -822,6 +873,12 @@ export function useTripData() {
       });
 
       batch.commit().catch((err) => {
+        if (isPermissionDeniedError(err)) {
+          setWriteError(
+            'Thiếu quyền ghi Firestore (Missing or insufficient permissions). Hãy deploy lại file firestore.rules mới nhất lên Firebase Console cho project graphical-button-4m2sj.'
+          );
+          return;
+        }
         const message = err instanceof Error ? err.message : String(err);
         setWriteError(message);
         try {
@@ -845,40 +902,66 @@ export function useTripData() {
       >,
       logSummary: string
     ) => {
-      const current = settings ?? {
+      const current = settingsRef.current ?? {
         ...DEFAULT_SETTINGS,
         createdBy: actor,
         updatedBy: actor,
         updatedAt: Date.now(),
       };
-      const nextFlightProviders = patch.flightProviders
-        ? sanitizeProviderList(patch.flightProviders, DEFAULT_FLIGHT_PROVIDERS)
-        : current.flightProviders;
-      const nextHotelProviders = patch.hotelProviders
-        ? sanitizeProviderList(patch.hotelProviders, DEFAULT_HOTEL_PROVIDERS)
-        : current.hotelProviders;
 
       commitWithLog('update', 'Cài đặt', logSummary, `${TRIP_ROOT}/settings/main`, (batch, nowServer) => {
-        const payload: Record<string, unknown> = {
-          startDate: patch.startDate ?? current.startDate,
-          fxCnyVnd: patch.fxCnyVnd ?? current.fxCnyVnd,
-          fxUpdatedAt: patch.fxUpdatedAt ?? current.fxUpdatedAt,
-          budgetTarget: patch.budgetTarget ?? current.budgetTarget,
-          budgetCap: patch.budgetCap ?? current.budgetCap,
-          createdBy: current.createdBy ?? actor,
-          updatedBy: actor,
-          updatedAt: nowServer,
-        };
-        if (nextFlightProviders) {
-          payload.flightProviders = nextFlightProviders;
+        const settingsDocRef = doc(db, `${TRIP_ROOT}/settings/main`);
+        if (settingsDocExistsRef.current) {
+          const updatePayload: Record<string, unknown> = {
+            updatedBy: actor,
+            updatedAt: nowServer,
+          };
+          if (patch.startDate !== undefined) updatePayload.startDate = patch.startDate;
+          if (patch.fxCnyVnd !== undefined) updatePayload.fxCnyVnd = patch.fxCnyVnd;
+          if (patch.fxUpdatedAt !== undefined) updatePayload.fxUpdatedAt = patch.fxUpdatedAt;
+          if (patch.budgetTarget !== undefined) updatePayload.budgetTarget = patch.budgetTarget;
+          if (patch.budgetCap !== undefined) updatePayload.budgetCap = patch.budgetCap;
+          if (patch.flightProviders !== undefined) {
+            updatePayload.flightProviders = sanitizeProviderList(
+              patch.flightProviders,
+              DEFAULT_FLIGHT_PROVIDERS
+            );
+          }
+          if (patch.hotelProviders !== undefined) {
+            updatePayload.hotelProviders = sanitizeProviderList(
+              patch.hotelProviders,
+              DEFAULT_HOTEL_PROVIDERS
+            );
+          }
+          batch.update(settingsDocRef, updatePayload);
+        } else {
+          const createPayload: Record<string, unknown> = {
+            startDate: patch.startDate ?? current.startDate,
+            fxCnyVnd: patch.fxCnyVnd ?? current.fxCnyVnd,
+            fxUpdatedAt: patch.fxUpdatedAt ?? current.fxUpdatedAt,
+            budgetTarget: patch.budgetTarget ?? current.budgetTarget,
+            budgetCap: patch.budgetCap ?? current.budgetCap,
+            createdBy: actor,
+            updatedBy: actor,
+            updatedAt: nowServer,
+          };
+          if (patch.flightProviders !== undefined) {
+            createPayload.flightProviders = sanitizeProviderList(
+              patch.flightProviders,
+              DEFAULT_FLIGHT_PROVIDERS
+            );
+          }
+          if (patch.hotelProviders !== undefined) {
+            createPayload.hotelProviders = sanitizeProviderList(
+              patch.hotelProviders,
+              DEFAULT_HOTEL_PROVIDERS
+            );
+          }
+          batch.set(settingsDocRef, createPayload, { merge: true });
         }
-        if (nextHotelProviders) {
-          payload.hotelProviders = nextHotelProviders;
-        }
-        batch.set(doc(db, `${TRIP_ROOT}/settings/main`), payload, { merge: true });
       });
     },
-    [actor, commitWithLog, settings]
+    [actor, commitWithLog]
   );
 
   // Save optional Azure Translator F0 settings directly to settings/main WITHOUT writing activityLog or logging secrets
@@ -894,26 +977,43 @@ export function useTripData() {
       };
       const safeKey = azureKey.trim().slice(0, 200);
       const safeRegion = azureRegion.trim().slice(0, 60);
+      const settingsDocRef = doc(db, `${TRIP_ROOT}/settings/main`);
       try {
-        await setDoc(
-          doc(db, `${TRIP_ROOT}/settings/main`),
-          {
-            startDate: current.startDate,
-            fxCnyVnd: current.fxCnyVnd,
-            fxUpdatedAt: current.fxUpdatedAt,
-            budgetTarget: current.budgetTarget,
-            budgetCap: current.budgetCap,
+        if (settingsDocExistsRef.current) {
+          await updateDoc(settingsDocRef, {
             azureEnabled: Boolean(azureEnabled),
             azureKey: safeKey,
             azureRegion: safeRegion,
-            createdBy: current.createdBy ?? actor,
             updatedBy: actor,
             updatedAt: serverTimestamp(),
-          },
-          { merge: true }
-        );
+          });
+        } else {
+          await setDoc(
+            settingsDocRef,
+            {
+              startDate: current.startDate,
+              fxCnyVnd: current.fxCnyVnd,
+              fxUpdatedAt: current.fxUpdatedAt,
+              budgetTarget: current.budgetTarget,
+              budgetCap: current.budgetCap,
+              azureEnabled: Boolean(azureEnabled),
+              azureKey: safeKey,
+              azureRegion: safeRegion,
+              createdBy: actor,
+              updatedBy: actor,
+              updatedAt: serverTimestamp(),
+            },
+            { merge: true }
+          );
+        }
         return true;
       } catch (err) {
+        if (isPermissionDeniedError(err)) {
+          setWriteError(
+            'Thiếu quyền lưu cài đặt Azure F0: bạn cần deploy lại file firestore.rules mới nhất lên Firebase Console cho project graphical-button-4m2sj.'
+          );
+          return false;
+        }
         const message = err instanceof Error ? err.message : String(err);
         setWriteError(message);
         return false;
@@ -1774,6 +1874,7 @@ export function useTripData() {
     loadingData,
     writeError,
     lookupRulesBlocked,
+    phrasesRulesBlocked,
     fxAutoSync,
     fxFetchState,
     fxSource,
