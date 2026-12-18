@@ -99,6 +99,9 @@ export interface TripSettings extends AuditFields {
   budgetCap: number;
   flightProviders?: ProviderTemplate[];
   hotelProviders?: ProviderTemplate[];
+  azureEnabled?: boolean;
+  azureKey?: string;
+  azureRegion?: string;
 }
 
 export interface BudgetLine extends AuditFields {
@@ -219,6 +222,7 @@ export interface UserPhrase extends AuditFields {
   zh: string;
   pinyin: string;
   category: CommCategoryKey;
+  machine?: boolean;
 }
 
 export interface MergedPhraseItem {
@@ -228,6 +232,7 @@ export interface MergedPhraseItem {
   pinyin: string;
   category: CommCategoryKey;
   source: 'bank' | 'legacy' | 'custom';
+  machine?: boolean;
   customRecord?: UserPhrase;
 }
 

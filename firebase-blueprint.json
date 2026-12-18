@@ -35,6 +35,20 @@
           "type": "array",
           "description": "Editable list of hotel search provider URL templates (up to 15)."
         },
+        "azureEnabled": {
+          "type": "boolean",
+          "description": "Optional advanced Azure Translator F0 toggle (OFF by default)."
+        },
+        "azureKey": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Optional user-provided Azure Translator F0 key (never logged)."
+        },
+        "azureRegion": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Optional Azure Translator resource region (e.g. eastasia)."
+        },
         "createdBy": {
           "type": "string",
           "enum": ["quan", "vy"],
@@ -329,6 +343,10 @@
           "type": "string",
           "enum": ["greetings", "dining", "shopping", "taxi", "hotel", "payment", "emergency", "directions"],
           "maxLength": 30
+        },
+        "machine": {
+          "type": "boolean",
+          "description": "Optional flag marking phrases saved from machine translation (unverified)."
         },
         "createdBy": { "type": "string", "enum": ["quan", "vy"], "maxLength": 10 },
         "updatedBy": { "type": "string", "enum": ["quan", "vy"], "maxLength": 10 },

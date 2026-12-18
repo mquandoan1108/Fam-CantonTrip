@@ -114,6 +114,7 @@ export default function App() {
     login,
     logout,
     updateSettings,
+    updateAzureTranslationSettings,
     updateBudgetLine,
     addExpense,
     updateExpense,
@@ -182,6 +183,12 @@ export default function App() {
     createdBy: actor,
     updatedBy: actor,
     updatedAt: Date.now(),
+  };
+
+  const azureTranslationConfig = {
+    enabled: Boolean(effectiveSettings.azureEnabled),
+    key: effectiveSettings.azureKey || '',
+    region: effectiveSettings.azureRegion || '',
   };
 
   const isInMoreMenu = MORE_MODULES.some((m) => m.id === activeModule);
@@ -465,6 +472,7 @@ export default function App() {
                   mode="page"
                   isOnline={isOnline}
                   customPhrases={customPhrases}
+                  azureConfig={azureTranslationConfig}
                   onAddCustomPhrase={addCustomPhrase}
                   onDeleteCustomPhrase={deleteCustomPhrase}
                   onNavigate={handleSelectModule}
@@ -482,6 +490,7 @@ export default function App() {
                   actor={actor}
                   userEmail={user.email ?? ''}
                   onUpdateSettings={updateSettings}
+                  onSaveAzureSettings={updateAzureTranslationSettings}
                   onTranslateProvidersChanged={() => setTranslateProvidersVersion((v) => v + 1)}
                   onLogout={logout}
                 />
@@ -652,6 +661,7 @@ export default function App() {
               mode="sheet"
               isOnline={isOnline}
               customPhrases={customPhrases}
+              azureConfig={azureTranslationConfig}
               onAddCustomPhrase={addCustomPhrase}
               onDeleteCustomPhrase={deleteCustomPhrase}
               onCloseSheet={() => setCommunicateSheetOpen(false)}

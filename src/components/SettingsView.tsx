@@ -1,9 +1,28 @@
 import React, { useEffect, useState } from 'react';
-import { Check, Download, Globe, Link2, LogOut, Plus, RotateCcw, Settings, Smartphone, Trash2 } from 'lucide-react';
+import {
+  AlertTriangle,
+  Check,
+  ChevronDown,
+  ChevronUp,
+  Download,
+  Eye,
+  EyeOff,
+  Globe,
+  Link2,
+  LogOut,
+  Plus,
+  RotateCcw,
+  Settings,
+  ShieldAlert,
+  Smartphone,
+  Trash2,
+} from 'lucide-react';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 import {
   DEFAULT_TRANSLATE_PROVIDERS,
+  loadMyMemoryEmail,
   loadTranslateProviders,
+  saveMyMemoryEmail,
   saveTranslateProviders,
 } from '../lib/communicateHelpers';
 import { formatCompactVND, formatDateVN } from '../lib/formatters';
@@ -27,6 +46,7 @@ interface SettingsViewProps {
     >,
     logSummary: string
   ) => void;
+  onSaveAzureSettings?: (enabled: boolean, key: string, region: string) => Promise<boolean>;
   onTranslateProvidersChanged?: () => void;
   onLogout: () => Promise<void>;
 }
@@ -36,6 +56,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   actor,
   userEmail,
   onUpdateSettings,
+  onSaveAzureSettings,
   onTranslateProvidersChanged,
   onLogout,
 }) => {
@@ -58,6 +79,15 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [saved, setSaved] = useState(false);
   const [providersSaved, setProvidersSaved] = useState(false);
   const [translateProvidersSaved, setTranslateProvidersSaved] = useState(false);
+  const [myMemoryEmail, setMyMemoryEmail] = useState<string>(() => loadMyMemoryEmail());
+  const [myMemoryEmailSaved, setMyMemoryEmailSaved] = useState(false);
+  const [azurePanelOpen, setAzurePanelOpen] = useState(false);
+  const [azureEnabled, setAzureEnabled] = useState(Boolean(settings.azureEnabled));
+  const [azureKey, setAzureKey] = useState(settings.azureKey || '');
+  const [azureRegion, setAzureRegion] = useState(settings.azureRegion || '');
+  const [showAzureKey, setShowAzureKey] = useState(false);
+  const [azureSaving, setAzureSaving] = useState(false);
+  const [azureSaved, setAzureSaved] = useState(false);
   const [showIOSGuide, setShowIOSGuide] = useState(false);
 
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
@@ -72,6 +102,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     if (settings.hotelProviders && settings.hotelProviders.length > 0) {
       setHotelProviders(settings.hotelProviders);
     }
+    setAzureEnabled(Boolean(settings.azureEnabled));
+    setAzureKey(settings.azureKey || '');
+    setAzureRegion(settings.azureRegion || '');
   }, [settings]);
 
   const handleSave = (e: React.FormEvent) => {
@@ -164,6 +197,30 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
   const removeTranslateItem = (idx: number) => {
     setTranslateProviders((prev) => prev.filter((_, i) => i !== idx));
+  };
+
+  const handleSaveMyMemoryEmail = (e: React.FormEvent) => {
+    e.preventDefault();
+    const clean = saveMyMemoryEmail(myMemoryEmail);
+    setMyMemoryEmail(clean);
+    onTranslateProvidersChanged?.();
+    setMyMemoryEmailSaved(true);
+    setTimeout(() => setMyMemoryEmailSaved(false), 1800);
+  };
+
+  const handleSaveAzure = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!onSaveAzureSettings || azureSaving) return;
+    setAzureSaving(true);
+    try {
+      const ok = await onSaveAzureSettings(azureEnabled, azureKey, azureRegion);
+      if (ok) {
+        setAzureSaved(true);
+        setTimeout(() => setAzureSaved(false), 1800);
+      }
+    } finally {
+      setAzureSaving(false);
+    }
   };
 
   return (
@@ -501,6 +558,146 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <span>{translateProvidersSaved ? 'Đã lưu công cụ dịch' : 'Lưu mẫu URL công cụ dịch'}</span>
           </button>
         </form>
+
+        {/* Optional MyMemory email (localStorage only, NOT sent to Firestore) */}
+        <form
+          onSubmit={handleSaveMyMemoryEmail}
+          className="pt-3 border-t border-[#E7E2D8] space-y-2"
+        >
+          <label htmlFor="set-mymemory-email" className="block text-xs font-semibold text-[#1C1917]">
+            Email MyMemory (tùy chọn, mặc định để trống)
+          </label>
+          <p className="text-[11px] text-[#6B6560]">
+            Chỉ lưu trên trình duyệt của thiết bị này (không lưu Firestore). Có email hợp lệ sẽ tăng hạn mức MyMemory từ 5.000 lên 50.000 ký tự/ngày.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <input
+              id="set-mymemory-email"
+              type="email"
+              maxLength={120}
+              value={myMemoryEmail}
+              onChange={(e) => setMyMemoryEmail(e.target.value)}
+              placeholder="Để trống nếu không cần (vd: name@example.com)"
+              className="flex-1 min-w-[200px] min-h-[40px] rounded-lg bg-[#FAF8F5] border border-[#E7E2D8] px-3 text-xs text-[#1C1917] focus:outline-none focus:border-[#C8102E] focus:bg-white"
+            />
+            <button
+              type="submit"
+              className="min-h-[40px] px-3.5 rounded-lg bg-[#FAF8F5] hover:bg-[#F3EFE6] border border-[#E7E2D8] text-xs font-semibold text-[#1C1917] flex items-center gap-1.5"
+            >
+              {myMemoryEmailSaved && <Check className="w-3.5 h-3.5 text-[#15805B]" />}
+              <span>{myMemoryEmailSaved ? 'Đã lưu' : 'Lưu email'}</span>
+            </button>
+          </div>
+        </form>
+
+        {/* Collapsed-by-default Advanced: Azure Translator F0 */}
+        <div className="pt-3 border-t border-[#E7E2D8] space-y-3">
+          <button
+            type="button"
+            onClick={() => setAzurePanelOpen((v) => !v)}
+            aria-expanded={azurePanelOpen}
+            className="w-full flex items-center justify-between gap-2 text-left"
+          >
+            <div className="flex items-center gap-2">
+              <ShieldAlert className="w-4 h-4 text-[#B45309] shrink-0" />
+              <div>
+                <p className="text-xs font-semibold text-[#1C1917]">
+                  Nâng cao: Azure Translator (tùy chọn, tắt mặc định)
+                </p>
+                <p className="text-[11px] text-[#6B6560]">
+                  Trạng thái hiện tại: {azureEnabled ? 'Đang bật' : 'Đang tắt'}
+                </p>
+              </div>
+            </div>
+            {azurePanelOpen ? (
+              <ChevronUp className="w-4 h-4 text-[#6B6560] shrink-0" />
+            ) : (
+              <ChevronDown className="w-4 h-4 text-[#6B6560] shrink-0" />
+            )}
+          </button>
+
+          {azurePanelOpen && (
+            <form onSubmit={handleSaveAzure} className="rounded-xl bg-[#FAF8F5] border border-[#E7E2D8] p-3.5 space-y-3">
+              <div
+                role="note"
+                className="rounded-lg bg-[#FFFBEB] border border-[#FDE68A] px-3 py-2 text-[11px] text-[#92400E] flex items-start gap-2"
+              >
+                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-[#B45309]" />
+                <span>
+                  Chỉ dùng khóa của gói F0 (miễn phí, 2 triệu ký tự/tháng). Gói S1 bị tính tiền. Hãy bật cảnh báo chi phí trong Azure trước khi dùng.
+                </span>
+              </div>
+
+              <label className="flex items-center gap-2 text-xs font-semibold text-[#1C1917] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={azureEnabled}
+                  onChange={(e) => setAzureEnabled(e.target.checked)}
+                  className="w-4 h-4 accent-[#C8102E] rounded"
+                />
+                <span>Bật Azure Translator F0 (khi lỗi sẽ tự quay về MyMemory)</span>
+              </label>
+
+              <div className="space-y-2">
+                <div>
+                  <label htmlFor="set-azure-key" className="block text-[11px] text-[#6B6560] mb-1">
+                    Azure Key (F0)
+                  </label>
+                  <div className="relative">
+                    <input
+                      id="set-azure-key"
+                      type={showAzureKey ? 'text' : 'password'}
+                      maxLength={200}
+                      autoComplete="off"
+                      value={azureKey}
+                      onChange={(e) => setAzureKey(e.target.value)}
+                      placeholder="Nhập khóa Azure Translator F0..."
+                      className="w-full min-h-[40px] rounded-lg bg-white border border-[#E7E2D8] pl-3 pr-10 text-xs font-mono text-[#1C1917]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowAzureKey((v) => !v)}
+                      aria-label={showAzureKey ? 'Ẩn khóa' : 'Hiện khóa'}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 min-w-[32px] min-h-[32px] flex items-center justify-center text-[#6B6560]"
+                    >
+                      {showAzureKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <label htmlFor="set-azure-region" className="block text-[11px] text-[#6B6560] mb-1">
+                    Region (ví dụ: eastasia, southeastasia)
+                  </label>
+                  <input
+                    id="set-azure-region"
+                    type="text"
+                    maxLength={60}
+                    value={azureRegion}
+                    onChange={(e) => setAzureRegion(e.target.value)}
+                    placeholder="eastasia"
+                    className="w-full min-h-[40px] rounded-lg bg-white border border-[#E7E2D8] px-3 text-xs font-mono text-[#1C1917]"
+                  />
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={azureSaving}
+                className="min-h-[40px] px-4 rounded-lg bg-[#1C1917] hover:bg-black disabled:opacity-50 text-white text-xs font-semibold flex items-center gap-1.5"
+              >
+                {azureSaved && <Check className="w-3.5 h-3.5" />}
+                <span>
+                  {azureSaving
+                    ? 'Đang lưu...'
+                    : azureSaved
+                      ? 'Đã lưu cài đặt Azure F0'
+                      : 'Lưu cài đặt Azure F0'}
+                </span>
+              </button>
+            </form>
+          )}
+        </div>
       </LingnanCard>
 
       {/* PWA Install & Offline Status */}

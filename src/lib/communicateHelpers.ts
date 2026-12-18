@@ -65,6 +65,7 @@ export const DEFAULT_TRANSLATE_PROVIDERS: TranslateProviderTemplate[] = [
 
 const STARS_STORAGE_KEY = 'canton2027_phrase_stars';
 const TRANSLATE_PROVIDERS_STORAGE_KEY = 'canton2027_translate_providers';
+const MYMEMORY_EMAIL_STORAGE_KEY = 'canton2027_mymemory_email';
 
 interface StaticPhraseRecord {
   id: string;
@@ -116,6 +117,7 @@ export function mergePhraseSources(customPhrases: UserPhrase[]): MergedPhraseIte
       pinyin: cp.pinyin,
       category: cp.category,
       source: 'custom',
+      machine: Boolean(cp.machine),
       customRecord: cp,
     });
   }
@@ -164,6 +166,28 @@ export function saveFavoritePhraseIds(ids: string[]): void {
   } catch {
     // ignore storage quota errors
   }
+}
+
+export function loadMyMemoryEmail(): string {
+  try {
+    return (localStorage.getItem(MYMEMORY_EMAIL_STORAGE_KEY) || '').trim();
+  } catch {
+    return '';
+  }
+}
+
+export function saveMyMemoryEmail(email: string): string {
+  const clean = (email || '').trim().slice(0, 120);
+  try {
+    if (clean) {
+      localStorage.setItem(MYMEMORY_EMAIL_STORAGE_KEY, clean);
+    } else {
+      localStorage.removeItem(MYMEMORY_EMAIL_STORAGE_KEY);
+    }
+  } catch {
+    // ignore storage quota errors
+  }
+  return clean;
 }
 
 export function sanitizeTranslateProviders(

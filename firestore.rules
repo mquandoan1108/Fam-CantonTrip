@@ -69,14 +69,17 @@ service cloud.firestore {
 
     function isValidTripSettings(data) {
       return data.keys().hasAll(['startDate', 'fxCnyVnd', 'fxUpdatedAt', 'budgetTarget', 'budgetCap', 'createdBy', 'updatedBy', 'updatedAt'])
-        && data.keys().hasOnly(['startDate', 'fxCnyVnd', 'fxUpdatedAt', 'budgetTarget', 'budgetCap', 'flightProviders', 'hotelProviders', 'createdBy', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['startDate', 'fxCnyVnd', 'fxUpdatedAt', 'budgetTarget', 'budgetCap', 'flightProviders', 'hotelProviders', 'azureEnabled', 'azureKey', 'azureRegion', 'createdBy', 'updatedBy', 'updatedAt'])
         && data.startDate is string && data.startDate.size() == 10 && data.startDate.matches('^\\d{4}-\\d{2}-\\d{2}$')
         && data.fxCnyVnd is number && data.fxCnyVnd > 0 && data.fxCnyVnd <= 100000
         && data.fxUpdatedAt is number && data.fxUpdatedAt >= 0
         && data.budgetTarget is number && data.budgetTarget > 0 && data.budgetTarget <= 1000000000
         && data.budgetCap is number && data.budgetCap >= data.budgetTarget && data.budgetCap <= 1000000000
         && (!('flightProviders' in data) || isValidProviderList(data.flightProviders))
-        && (!('hotelProviders' in data) || isValidProviderList(data.hotelProviders));
+        && (!('hotelProviders' in data) || isValidProviderList(data.hotelProviders))
+        && (!('azureEnabled' in data) || data.azureEnabled is bool)
+        && (!('azureKey' in data) || (data.azureKey is string && data.azureKey.size() <= 200))
+        && (!('azureRegion' in data) || (data.azureRegion is string && data.azureRegion.size() <= 60));
     }
 
     function isValidSeedMeta(data) {
@@ -249,11 +252,12 @@ service cloud.firestore {
 
     function isValidUserPhrase(data) {
       return data.keys().hasAll(['vi', 'zh', 'pinyin', 'category', 'createdBy', 'updatedBy', 'updatedAt'])
-        && data.keys().hasOnly(['vi', 'zh', 'pinyin', 'category', 'createdBy', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['vi', 'zh', 'pinyin', 'category', 'machine', 'createdBy', 'updatedBy', 'updatedAt'])
         && data.vi is string && data.vi.size() >= 1 && data.vi.size() <= 160
         && data.zh is string && data.zh.size() >= 1 && data.zh.size() <= 200
         && data.pinyin is string && data.pinyin.size() <= 240
-        && data.category is string && data.category in ['greetings', 'dining', 'shopping', 'taxi', 'hotel', 'payment', 'emergency', 'directions'];
+        && data.category is string && data.category in ['greetings', 'dining', 'shopping', 'taxi', 'hotel', 'payment', 'emergency', 'directions']
+        && (!('machine' in data) || data.machine is bool);
     }
 
     match /trips/gz2027/settings/{settingId} {
@@ -261,7 +265,7 @@ service cloud.firestore {
       allow list: if isAllowedCouple();
       allow create: if isAllowedCouple() && settingId == 'main' && isValidTripSettings(incoming()) && isValidAuditOnCreate(incoming());
       allow update: if isAllowedCouple() && settingId == 'main' && isValidTripSettings(incoming()) && isValidAuditOnUpdate(incoming())
-        && incoming().diff(existing()).affectedKeys().hasOnly(['startDate', 'fxCnyVnd', 'fxUpdatedAt', 'budgetTarget', 'budgetCap', 'flightProviders', 'hotelProviders', 'updatedBy', 'updatedAt']);
+        && incoming().diff(existing()).affectedKeys().hasOnly(['startDate', 'fxCnyVnd', 'fxUpdatedAt', 'budgetTarget', 'budgetCap', 'flightProviders', 'hotelProviders', 'azureEnabled', 'azureKey', 'azureRegion', 'updatedBy', 'updatedAt']);
       allow delete: if false;
     }
 
@@ -365,7 +369,7 @@ service cloud.firestore {
       allow list: if isAllowedCouple();
       allow create: if isAllowedCouple() && isValidId(phraseId) && isValidUserPhrase(incoming()) && isValidAuditOnCreate(incoming());
       allow update: if isAllowedCouple() && isValidId(phraseId) && isValidUserPhrase(incoming()) && isValidAuditOnUpdate(incoming())
-        && incoming().diff(existing()).affectedKeys().hasOnly(['vi', 'zh', 'pinyin', 'category', 'updatedBy', 'updatedAt']);
+        && incoming().diff(existing()).affectedKeys().hasOnly(['vi', 'zh', 'pinyin', 'category', 'machine', 'updatedBy', 'updatedAt']);
       allow delete: if isAllowedCouple() && isValidId(phraseId);
     }
   }

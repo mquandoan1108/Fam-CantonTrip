@@ -9,9 +9,9 @@
 6. `meta/seed` and `meta/seedLookup` cannot be overwritten or deleted once seeded (`seeded == true`), preventing accidental re-seeding.
 7. `activityLog` entries are append-only (no update or delete).
 8. `bookings` strictly prohibit sensitive passport/visa number fields or document photo fields via `hasOnly()`.
-9. `settings/main` allows optional `flightProviders` and `hotelProviders` arrays bounded to `<= 15` items with strict `id`, `name`, `urlTemplate`, `mode` schema.
+9. `settings/main` allows optional `flightProviders` and `hotelProviders` arrays bounded to `<= 15` items with strict `id`, `name`, `urlTemplate`, `mode` schema, plus optional Azure Translator F0 fields (`azureEnabled` boolean, `azureKey <= 200`, `azureRegion <= 60`) saved directly without logging credentials to `activityLog` or console.
 10. `flightQuotes` and `hotelQuotes` enforce the same 2-email allowlist (`isAllowedCouple()`), strict `hasAll`/`hasOnly` keys, numeric sanity bounds, bounded `priceHistory` arrays (`<= 50`), and immutable `createdBy`.
-11. `phrases` enforces `isAllowedCouple()`, `isValidId(phraseId)`, bounded strings (`vi <= 160`, `zh <= 200`, `pinyin <= 240`), allowlisted `category`, and immutable `createdBy`.
+11. `phrases` enforces `isAllowedCouple()`, `isValidId(phraseId)`, bounded strings (`vi <= 160`, `zh <= 200`, `pinyin <= 240`), allowlisted `category`, optional `machine` boolean for machine-translated entries, and immutable `createdBy`.
 
 ## 2. Adversarial Payloads Blocked (Dirty Dozen)
 1. Unauthenticated read on `/trips/gz2027/expenses/exp1` -> `PERMISSION_DENIED`.

@@ -388,6 +388,9 @@ export function useTripData() {
               budgetCap: Number(d.budgetCap || DEFAULT_SETTINGS.budgetCap),
               flightProviders: sanitizeProviderList(d.flightProviders, DEFAULT_FLIGHT_PROVIDERS),
               hotelProviders: sanitizeProviderList(d.hotelProviders, DEFAULT_HOTEL_PROVIDERS),
+              azureEnabled: Boolean(d.azureEnabled),
+              azureKey: typeof d.azureKey === 'string' ? d.azureKey : '',
+              azureRegion: typeof d.azureRegion === 'string' ? d.azureRegion : '',
               createdBy: d.createdBy || 'quan',
               updatedBy: d.updatedBy || 'quan',
               updatedAt: toEpochMs(d.updatedAt),
@@ -676,6 +679,7 @@ export function useTripData() {
         zh: String(d.zh || ''),
         pinyin: String(d.pinyin || ''),
         category: d.category || 'greetings',
+        machine: Boolean(d.machine),
         createdBy: d.createdBy || 'quan',
         updatedBy: d.updatedBy || 'quan',
         updatedAt: toEpochMs(d.updatedAt),
@@ -875,6 +879,47 @@ export function useTripData() {
       });
     },
     [actor, commitWithLog, settings]
+  );
+
+  // Save optional Azure Translator F0 settings directly to settings/main WITHOUT writing activityLog or logging secrets
+  const updateAzureTranslationSettings = useCallback(
+    async (azureEnabled: boolean, azureKey: string, azureRegion: string): Promise<boolean> => {
+      if (!user) return false;
+      setWriteError(null);
+      const current = settingsRef.current ?? {
+        ...DEFAULT_SETTINGS,
+        createdBy: actor,
+        updatedBy: actor,
+        updatedAt: Date.now(),
+      };
+      const safeKey = azureKey.trim().slice(0, 200);
+      const safeRegion = azureRegion.trim().slice(0, 60);
+      try {
+        await setDoc(
+          doc(db, `${TRIP_ROOT}/settings/main`),
+          {
+            startDate: current.startDate,
+            fxCnyVnd: current.fxCnyVnd,
+            fxUpdatedAt: current.fxUpdatedAt,
+            budgetTarget: current.budgetTarget,
+            budgetCap: current.budgetCap,
+            azureEnabled: Boolean(azureEnabled),
+            azureKey: safeKey,
+            azureRegion: safeRegion,
+            createdBy: current.createdBy ?? actor,
+            updatedBy: actor,
+            updatedAt: serverTimestamp(),
+          },
+          { merge: true }
+        );
+        return true;
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        setWriteError(message);
+        return false;
+      }
+    },
+    [actor, user]
   );
 
   const updateBudgetLine = useCallback(
@@ -1693,6 +1738,7 @@ export function useTripData() {
             zh: safeZh,
             pinyin: safePinyin,
             category: input.category,
+            ...(input.machine ? { machine: true } : {}),
             createdBy: actor,
             updatedBy: actor,
             updatedAt: nowServer,
@@ -1749,6 +1795,7 @@ export function useTripData() {
     login,
     logout,
     updateSettings,
+    updateAzureTranslationSettings,
     updateBudgetLine,
     addExpense,
     updateExpense,
