@@ -1,0 +1,254 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isAllowedCouple() {
+      return request.auth != null
+        && request.auth.token.email is string
+        && request.auth.token.email.lower() in [
+          'doanminhquan1108@gmail.com',
+          'luongtieuvy123@gmail.com'
+        ];
+    }
+
+    function currentActor() {
+      return request.auth.token.email.lower() == 'doanminhquan1108@gmail.com' ? 'quan' : 'vy';
+    }
+
+    function isActor(val) {
+      return val is string && val in ['quan', 'vy'];
+    }
+
+    function isValidAuditOnCreate(data) {
+      return isActor(data.createdBy)
+        && data.createdBy == currentActor()
+        && isActor(data.updatedBy)
+        && data.updatedBy == currentActor()
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidAuditOnUpdate(data) {
+      return isActor(data.createdBy)
+        && data.createdBy == existing().createdBy
+        && isActor(data.updatedBy)
+        && data.updatedBy == currentActor()
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidTripSettings(data) {
+      return data.keys().hasAll(['startDate', 'fxCnyVnd', 'fxUpdatedAt', 'budgetTarget', 'budgetCap', 'createdBy', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['startDate', 'fxCnyVnd', 'fxUpdatedAt', 'budgetTarget', 'budgetCap', 'createdBy', 'updatedBy', 'updatedAt'])
+        && data.startDate is string && data.startDate.size() == 10 && data.startDate.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.fxCnyVnd is number && data.fxCnyVnd > 0 && data.fxCnyVnd <= 100000
+        && data.fxUpdatedAt is number && data.fxUpdatedAt >= 0
+        && data.budgetTarget is number && data.budgetTarget > 0 && data.budgetTarget <= 1000000000
+        && data.budgetCap is number && data.budgetCap >= data.budgetTarget && data.budgetCap <= 1000000000;
+    }
+
+    function isValidSeedMeta(data) {
+      return data.keys().hasAll(['seeded', 'version', 'createdBy', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['seeded', 'version', 'createdBy', 'updatedBy', 'updatedAt'])
+        && data.seeded == true
+        && data.version is number && data.version >= 1;
+    }
+
+    function isValidCategoryKey(cat) {
+      return cat is string && cat in ['flight', 'visa', 'hotel', 'food', 'sight', 'transport', 'esim_ins', 'shopping', 'reserve'];
+    }
+
+    function isValidBudgetLine(data) {
+      return data.keys().hasAll(['categoryKey', 'label', 'plannedVND', 'order', 'createdBy', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['categoryKey', 'label', 'plannedVND', 'order', 'createdBy', 'updatedBy', 'updatedAt'])
+        && isValidCategoryKey(data.categoryKey)
+        && data.label is string && data.label.size() >= 1 && data.label.size() <= 80
+        && data.plannedVND is number && data.plannedVND >= 0 && data.plannedVND <= 500000000
+        && data.order is number && data.order >= 0 && data.order <= 100;
+    }
+
+    function isValidExpense(data) {
+      return data.keys().hasAll(['title', 'category', 'amount', 'currency', 'fxRateUsed', 'amountVND', 'paidBy', 'date', 'note', 'createdBy', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['title', 'category', 'amount', 'currency', 'fxRateUsed', 'amountVND', 'paidBy', 'date', 'note', 'createdBy', 'updatedBy', 'updatedAt'])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && isValidCategoryKey(data.category)
+        && data.amount is number && data.amount > 0 && data.amount <= 500000000
+        && data.currency is string && data.currency in ['CNY', 'VND']
+        && data.fxRateUsed is number && data.fxRateUsed > 0 && data.fxRateUsed <= 100000
+        && data.amountVND is number && data.amountVND > 0 && data.amountVND <= 500000000
+        && isActor(data.paidBy)
+        && data.date is string && data.date.size() == 10 && data.date.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.note is string && data.note.size() <= 300;
+    }
+
+    function isValidItineraryDay(data) {
+      return data.keys().hasAll(['dayNumber', 'title', 'summary', 'stops', 'createdBy', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['dayNumber', 'title', 'summary', 'stops', 'createdBy', 'updatedBy', 'updatedAt'])
+        && data.dayNumber is number && data.dayNumber >= 1 && data.dayNumber <= 5
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.summary is string && data.summary.size() <= 240
+        && data.stops is list && data.stops.size() <= 25
+        && (data.stops.size() == 0 || data.stops[0] is map);
+    }
+
+    function isValidBooking(data) {
+      return data.keys().hasAll(['type', 'title', 'provider', 'confirmationCode', 'dateFrom', 'dateTo', 'amountVND', 'status', 'note', 'createdBy', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['type', 'title', 'provider', 'confirmationCode', 'dateFrom', 'dateTo', 'amountVND', 'status', 'note', 'createdBy', 'updatedBy', 'updatedAt'])
+        && data.type is string && data.type in ['flight', 'hotel', 'ticket', 'visa', 'other']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.provider is string && data.provider.size() <= 120
+        && data.confirmationCode is string && data.confirmationCode.size() <= 60
+        && data.dateFrom is string && data.dateFrom.size() <= 20
+        && data.dateTo is string && data.dateTo.size() <= 20
+        && data.amountVND is number && data.amountVND >= 0 && data.amountVND <= 500000000
+        && data.status is string && data.status in ['pending', 'booked', 'paid', 'cancelled']
+        && data.note is string && data.note.size() <= 300;
+    }
+
+    function isValidPlace(data) {
+      return data.keys().hasAll(['name', 'nameZh', 'address', 'addressZh', 'category', 'priceNote', 'hours', 'rating', 'source', 'verified', 'done', 'createdBy', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['name', 'nameZh', 'address', 'addressZh', 'category', 'priceNote', 'hours', 'rating', 'source', 'verified', 'done', 'createdBy', 'updatedBy', 'updatedAt'])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.nameZh is string && data.nameZh.size() <= 120
+        && data.address is string && data.address.size() <= 200
+        && data.addressZh is string && data.addressZh.size() <= 200
+        && data.category is string && data.category in ['eat', 'sight', 'hotel']
+        && data.priceNote is string && data.priceNote.size() <= 120
+        && data.hours is string && data.hours.size() <= 120
+        && data.rating is string && data.rating.size() <= 40
+        && data.source is string && data.source.size() <= 120
+        && data.verified is bool
+        && data.done is bool;
+    }
+
+    function isValidChecklistItem(data) {
+      return data.keys().hasAll(['title', 'category', 'done', 'assignee', 'order', 'createdBy', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['title', 'category', 'done', 'assignee', 'order', 'createdBy', 'updatedBy', 'updatedAt'])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.category is string && data.category.size() <= 40
+        && data.done is bool
+        && data.assignee is string && data.assignee in ['both', 'quan', 'vy']
+        && data.order is number && data.order >= 0 && data.order <= 200;
+    }
+
+    function isValidTripNote(data) {
+      return data.keys().hasAll(['title', 'content', 'createdBy', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['title', 'content', 'createdBy', 'updatedBy', 'updatedAt'])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.content is string && data.content.size() <= 1000;
+    }
+
+    function isValidActivityLog(data) {
+      return data.keys().hasAll(['actor', 'actorEmail', 'action', 'module', 'summary', 'clientTimestamp', 'createdBy', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['actor', 'actorEmail', 'action', 'module', 'summary', 'clientTimestamp', 'createdBy', 'updatedBy', 'updatedAt'])
+        && isActor(data.actor) && data.actor == currentActor()
+        && data.actorEmail is string && data.actorEmail.size() <= 120
+        && data.action is string && data.action in ['create', 'update', 'delete', 'toggle', 'seed']
+        && data.module is string && data.module.size() >= 1 && data.module.size() <= 40
+        && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 240
+        && data.clientTimestamp is number && data.clientTimestamp > 0;
+    }
+
+    match /trips/gz2027/settings/{settingId} {
+      allow get: if isAllowedCouple() && isValidId(settingId);
+      allow list: if isAllowedCouple();
+      allow create: if isAllowedCouple() && settingId == 'main' && isValidTripSettings(incoming()) && isValidAuditOnCreate(incoming());
+      allow update: if isAllowedCouple() && settingId == 'main' && isValidTripSettings(incoming()) && isValidAuditOnUpdate(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['startDate', 'fxCnyVnd', 'fxUpdatedAt', 'budgetTarget', 'budgetCap', 'updatedBy', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /trips/gz2027/meta/{metaId} {
+      allow get: if isAllowedCouple() && isValidId(metaId);
+      allow list: if false;
+      allow create: if isAllowedCouple() && metaId == 'seed' && isValidSeedMeta(incoming()) && isValidAuditOnCreate(incoming());
+      allow update, delete: if false;
+    }
+
+    match /trips/gz2027/budgetLines/{budgetId} {
+      allow get: if isAllowedCouple() && isValidId(budgetId);
+      allow list: if isAllowedCouple();
+      allow create: if isAllowedCouple() && isValidId(budgetId) && isValidBudgetLine(incoming()) && isValidAuditOnCreate(incoming());
+      allow update: if isAllowedCouple() && isValidId(budgetId) && isValidBudgetLine(incoming()) && isValidAuditOnUpdate(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['label', 'plannedVND', 'order', 'updatedBy', 'updatedAt']);
+      allow delete: if isAllowedCouple() && isValidId(budgetId);
+    }
+
+    match /trips/gz2027/expenses/{expenseId} {
+      allow get: if isAllowedCouple() && isValidId(expenseId);
+      allow list: if isAllowedCouple();
+      allow create: if isAllowedCouple() && isValidId(expenseId) && isValidExpense(incoming()) && isValidAuditOnCreate(incoming());
+      allow update: if isAllowedCouple() && isValidId(expenseId) && isValidExpense(incoming()) && isValidAuditOnUpdate(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'amount', 'currency', 'fxRateUsed', 'amountVND', 'paidBy', 'date', 'note', 'updatedBy', 'updatedAt']);
+      allow delete: if isAllowedCouple() && isValidId(expenseId);
+    }
+
+    match /trips/gz2027/itineraryDays/{dayId} {
+      allow get: if isAllowedCouple() && isValidId(dayId);
+      allow list: if isAllowedCouple();
+      allow create: if isAllowedCouple() && isValidId(dayId) && isValidItineraryDay(incoming()) && isValidAuditOnCreate(incoming());
+      allow update: if isAllowedCouple() && isValidId(dayId) && isValidItineraryDay(incoming()) && isValidAuditOnUpdate(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'summary', 'stops', 'updatedBy', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /trips/gz2027/bookings/{bookingId} {
+      allow get: if isAllowedCouple() && isValidId(bookingId);
+      allow list: if isAllowedCouple();
+      allow create: if isAllowedCouple() && isValidId(bookingId) && isValidBooking(incoming()) && isValidAuditOnCreate(incoming());
+      allow update: if isAllowedCouple() && isValidId(bookingId) && isValidBooking(incoming()) && isValidAuditOnUpdate(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['type', 'title', 'provider', 'confirmationCode', 'dateFrom', 'dateTo', 'amountVND', 'status', 'note', 'updatedBy', 'updatedAt']);
+      allow delete: if isAllowedCouple() && isValidId(bookingId);
+    }
+
+    match /trips/gz2027/places/{placeId} {
+      allow get: if isAllowedCouple() && isValidId(placeId);
+      allow list: if isAllowedCouple();
+      allow create: if isAllowedCouple() && isValidId(placeId) && isValidPlace(incoming()) && isValidAuditOnCreate(incoming());
+      allow update: if isAllowedCouple() && isValidId(placeId) && isValidPlace(incoming()) && isValidAuditOnUpdate(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'nameZh', 'address', 'addressZh', 'category', 'priceNote', 'hours', 'rating', 'source', 'verified', 'done', 'updatedBy', 'updatedAt']);
+      allow delete: if isAllowedCouple() && isValidId(placeId);
+    }
+
+    match /trips/gz2027/checklist/{itemId} {
+      allow get: if isAllowedCouple() && isValidId(itemId);
+      allow list: if isAllowedCouple();
+      allow create: if isAllowedCouple() && isValidId(itemId) && isValidChecklistItem(incoming()) && isValidAuditOnCreate(incoming());
+      allow update: if isAllowedCouple() && isValidId(itemId) && isValidChecklistItem(incoming()) && isValidAuditOnUpdate(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'done', 'assignee', 'order', 'updatedBy', 'updatedAt']);
+      allow delete: if isAllowedCouple() && isValidId(itemId);
+    }
+
+    match /trips/gz2027/notes/{noteId} {
+      allow get: if isAllowedCouple() && isValidId(noteId);
+      allow list: if isAllowedCouple();
+      allow create: if isAllowedCouple() && isValidId(noteId) && isValidTripNote(incoming()) && isValidAuditOnCreate(incoming());
+      allow update: if isAllowedCouple() && isValidId(noteId) && isValidTripNote(incoming()) && isValidAuditOnUpdate(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'content', 'updatedBy', 'updatedAt']);
+      allow delete: if isAllowedCouple() && isValidId(noteId);
+    }
+
+    match /trips/gz2027/activityLog/{logId} {
+      allow get: if isAllowedCouple() && isValidId(logId);
+      allow list: if isAllowedCouple();
+      allow create: if isAllowedCouple() && isValidId(logId) && isValidActivityLog(incoming()) && isValidAuditOnCreate(incoming());
+      allow update, delete: if false;
+    }
+  }
+}

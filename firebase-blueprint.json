@@ -1,0 +1,249 @@
+{
+  "entities": {
+    "TripSettings": {
+      "title": "TripSettings",
+      "description": "Global configuration for Canton Trip 2027 including start date, manual exchange rate, and budget limits.",
+      "type": "object",
+      "properties": {
+        "startDate": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "maxLength": 10,
+          "description": "ISO date YYYY-MM-DD for Day 1 of the trip."
+        },
+        "fxCnyVnd": {
+          "type": "number",
+          "description": "Manual exchange rate from 1 CNY to VND (assumed rate)."
+        },
+        "fxUpdatedAt": {
+          "type": "number",
+          "description": "Epoch milliseconds when exchange rate was last manually updated."
+        },
+        "budgetTarget": {
+          "type": "number",
+          "description": "Target budget in VND (43,000,000)."
+        },
+        "budgetCap": {
+          "type": "number",
+          "description": "Hard budget cap in VND (45,000,000)."
+        },
+        "createdBy": {
+          "type": "string",
+          "enum": ["quan", "vy"],
+          "maxLength": 10
+        },
+        "updatedBy": {
+          "type": "string",
+          "enum": ["quan", "vy"],
+          "maxLength": 10
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["startDate", "fxCnyVnd", "fxUpdatedAt", "budgetTarget", "budgetCap", "createdBy", "updatedBy", "updatedAt"]
+    },
+    "SeedMeta": {
+      "title": "SeedMeta",
+      "description": "Sentinel document ensuring initial seed data is written once only.",
+      "type": "object",
+      "properties": {
+        "seeded": { "type": "boolean" },
+        "version": { "type": "number" },
+        "createdBy": { "type": "string", "enum": ["quan", "vy"], "maxLength": 10 },
+        "updatedBy": { "type": "string", "enum": ["quan", "vy"], "maxLength": 10 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["seeded", "version", "createdBy", "updatedBy", "updatedAt"]
+    },
+    "BudgetLine": {
+      "title": "BudgetLine",
+      "description": "Planned budget category line item in VND.",
+      "type": "object",
+      "properties": {
+        "categoryKey": {
+          "type": "string",
+          "enum": ["flight", "visa", "hotel", "food", "sight", "transport", "esim_ins", "shopping", "reserve"],
+          "maxLength": 30
+        },
+        "label": { "type": "string", "maxLength": 80 },
+        "plannedVND": { "type": "number" },
+        "order": { "type": "number" },
+        "createdBy": { "type": "string", "enum": ["quan", "vy"], "maxLength": 10 },
+        "updatedBy": { "type": "string", "enum": ["quan", "vy"], "maxLength": 10 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["categoryKey", "label", "plannedVND", "order", "createdBy", "updatedBy", "updatedAt"]
+    },
+    "Expense": {
+      "title": "Expense",
+      "description": "Trip expense recorded in CNY or VND with frozen VND conversion at entry time.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 120 },
+        "category": {
+          "type": "string",
+          "enum": ["flight", "visa", "hotel", "food", "sight", "transport", "esim_ins", "shopping", "reserve"],
+          "maxLength": 30
+        },
+        "amount": { "type": "number" },
+        "currency": { "type": "string", "enum": ["CNY", "VND"], "maxLength": 5 },
+        "fxRateUsed": { "type": "number" },
+        "amountVND": { "type": "number" },
+        "paidBy": { "type": "string", "enum": ["quan", "vy"], "maxLength": 10 },
+        "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "maxLength": 10 },
+        "note": { "type": "string", "maxLength": 300 },
+        "createdBy": { "type": "string", "enum": ["quan", "vy"], "maxLength": 10 },
+        "updatedBy": { "type": "string", "enum": ["quan", "vy"], "maxLength": 10 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "category", "amount", "currency", "fxRateUsed", "amountVND", "paidBy", "date", "note", "createdBy", "updatedBy", "updatedAt"]
+    },
+    "ItineraryDay": {
+      "title": "ItineraryDay",
+      "description": "One of the 5 itinerary days containing ordered stops.",
+      "type": "object",
+      "properties": {
+        "dayNumber": { "type": "number" },
+        "title": { "type": "string", "maxLength": 120 },
+        "summary": { "type": "string", "maxLength": 240 },
+        "stops": { "type": "array", "description": "Bounded list of up to 25 stops for the day." },
+        "createdBy": { "type": "string", "enum": ["quan", "vy"], "maxLength": 10 },
+        "updatedBy": { "type": "string", "enum": ["quan", "vy"], "maxLength": 10 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["dayNumber", "title", "summary", "stops", "createdBy", "updatedBy", "updatedAt"]
+    },
+    "Booking": {
+      "title": "Booking",
+      "description": "Reservation record for flights, hotel, visa, tickets without sensitive IDs or photos.",
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "enum": ["flight", "hotel", "ticket", "visa", "other"], "maxLength": 20 },
+        "title": { "type": "string", "maxLength": 120 },
+        "provider": { "type": "string", "maxLength": 120 },
+        "confirmationCode": { "type": "string", "maxLength": 60 },
+        "dateFrom": { "type": "string", "maxLength": 20 },
+        "dateTo": { "type": "string", "maxLength": 20 },
+        "amountVND": { "type": "number" },
+        "status": { "type": "string", "enum": ["pending", "booked", "paid", "cancelled"], "maxLength": 20 },
+        "note": { "type": "string", "maxLength": 300 },
+        "createdBy": { "type": "string", "enum": ["quan", "vy"], "maxLength": 10 },
+        "updatedBy": { "type": "string", "enum": ["quan", "vy"], "maxLength": 10 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["type", "title", "provider", "confirmationCode", "dateFrom", "dateTo", "amountVND", "status", "note", "createdBy", "updatedBy", "updatedAt"]
+    },
+    "Place": {
+      "title": "Place",
+      "description": "Curated restaurant, sight, or hotel reference with Chinese address and verification flag.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "maxLength": 120 },
+        "nameZh": { "type": "string", "maxLength": 120 },
+        "address": { "type": "string", "maxLength": 200 },
+        "addressZh": { "type": "string", "maxLength": 200 },
+        "category": { "type": "string", "enum": ["eat", "sight", "hotel"], "maxLength": 20 },
+        "priceNote": { "type": "string", "maxLength": 120 },
+        "hours": { "type": "string", "maxLength": 120 },
+        "rating": { "type": "string", "maxLength": 40 },
+        "source": { "type": "string", "maxLength": 120 },
+        "verified": { "type": "boolean" },
+        "done": { "type": "boolean" },
+        "createdBy": { "type": "string", "enum": ["quan", "vy"], "maxLength": 10 },
+        "updatedBy": { "type": "string", "enum": ["quan", "vy"], "maxLength": 10 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "nameZh", "address", "addressZh", "category", "priceNote", "hours", "rating", "source", "verified", "done", "createdBy", "updatedBy", "updatedAt"]
+    },
+    "ChecklistItem": {
+      "title": "ChecklistItem",
+      "description": "Pre-trip preparation task.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 160 },
+        "category": { "type": "string", "maxLength": 40 },
+        "done": { "type": "boolean" },
+        "assignee": { "type": "string", "enum": ["both", "quan", "vy"], "maxLength": 10 },
+        "order": { "type": "number" },
+        "createdBy": { "type": "string", "enum": ["quan", "vy"], "maxLength": 10 },
+        "updatedBy": { "type": "string", "enum": ["quan", "vy"], "maxLength": 10 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "category", "done", "assignee", "order", "createdBy", "updatedBy", "updatedAt"]
+    },
+    "TripNote": {
+      "title": "TripNote",
+      "description": "Shared travel note between Quan and Vy.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 120 },
+        "content": { "type": "string", "maxLength": 1000 },
+        "createdBy": { "type": "string", "enum": ["quan", "vy"], "maxLength": 10 },
+        "updatedBy": { "type": "string", "enum": ["quan", "vy"], "maxLength": 10 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "content", "createdBy", "updatedBy", "updatedAt"]
+    },
+    "ActivityLog": {
+      "title": "ActivityLog",
+      "description": "Audit trail entry tracking who changed what and when.",
+      "type": "object",
+      "properties": {
+        "actor": { "type": "string", "enum": ["quan", "vy"], "maxLength": 10 },
+        "actorEmail": { "type": "string", "maxLength": 120 },
+        "action": { "type": "string", "enum": ["create", "update", "delete", "toggle", "seed"], "maxLength": 20 },
+        "module": { "type": "string", "maxLength": 40 },
+        "summary": { "type": "string", "maxLength": 240 },
+        "clientTimestamp": { "type": "number" },
+        "createdBy": { "type": "string", "enum": ["quan", "vy"], "maxLength": 10 },
+        "updatedBy": { "type": "string", "enum": ["quan", "vy"], "maxLength": 10 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actor", "actorEmail", "action", "module", "summary", "clientTimestamp", "createdBy", "updatedBy", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/trips/{tripId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/TripSettings" },
+      "description": "Single settings document (main) for trips/gz2027."
+    },
+    "/trips/{tripId}/meta/{metaId}": {
+      "schema": { "$ref": "#/entities/SeedMeta" },
+      "description": "Seed sentinel document (seed) for trips/gz2027."
+    },
+    "/trips/{tripId}/budgetLines/{budgetId}": {
+      "schema": { "$ref": "#/entities/BudgetLine" },
+      "description": "Planned budget category lines."
+    },
+    "/trips/{tripId}/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/Expense" },
+      "description": "Actual trip expenses with CNY/VND support."
+    },
+    "/trips/{tripId}/itineraryDays/{dayId}": {
+      "schema": { "$ref": "#/entities/ItineraryDay" },
+      "description": "Five itinerary day documents with bounded stops array."
+    },
+    "/trips/{tripId}/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/Booking" },
+      "description": "Bookings for flights, hotel, and visa."
+    },
+    "/trips/{tripId}/places/{placeId}": {
+      "schema": { "$ref": "#/entities/Place" },
+      "description": "Curated Guangzhou restaurants, sights, and hotels."
+    },
+    "/trips/{tripId}/checklist/{itemId}": {
+      "schema": { "$ref": "#/entities/ChecklistItem" },
+      "description": "Preparation checklist items."
+    },
+    "/trips/{tripId}/notes/{noteId}": {
+      "schema": { "$ref": "#/entities/TripNote" },
+      "description": "Shared quick notes for the trip."
+    },
+    "/trips/{tripId}/activityLog/{logId}": {
+      "schema": { "$ref": "#/entities/ActivityLog" },
+      "description": "Immutable-by-policy change log entries."
+    }
+  }
+}

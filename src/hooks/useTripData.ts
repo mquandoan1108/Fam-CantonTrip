@@ -1,0 +1,1101 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  onAuthStateChanged,
+  signInWithEmailAndPassword,
+  signOut,
+  type User,
+} from 'firebase/auth';
+import {
+  collection,
+  doc,
+  getDoc,
+  limit,
+  onSnapshot,
+  orderBy,
+  query,
+  serverTimestamp,
+  setDoc,
+  writeBatch,
+  type DocumentData,
+  type Query,
+  type QuerySnapshot,
+  type Timestamp,
+} from 'firebase/firestore';
+import { auth, db, handleFirestoreError, OperationType } from '../lib/firebase';
+import { getActorFromEmail, isAllowedEmail } from '../lib/formatters';
+import { fetchRealtimeCnyVnd } from '../lib/fxRealtime';
+import {
+  buildAuditMeta,
+  DEFAULT_SETTINGS,
+  SEED_BOOKINGS,
+  SEED_BUDGET_LINES,
+  SEED_CHECKLIST,
+  SEED_ITINERARY_DAYS,
+  SEED_PLACES,
+} from '../lib/seedData';
+import type {
+  ActivityLogEntry,
+  ActorId,
+  Booking,
+  BudgetLine,
+  ChecklistItem,
+  Expense,
+  ItineraryDay,
+  ItineraryStop,
+  Place,
+  SyncStatus,
+  TripNote,
+  TripSettings,
+} from '../types/trip';
+
+const TRIP_ROOT = 'trips/gz2027';
+
+function createId(prefix: string): string {
+  const rand = Math.random().toString(36).slice(2, 8);
+  return `${prefix}_${Date.now().toString(36)}_${rand}`;
+}
+
+function toEpochMs(val: unknown): number {
+  if (typeof val === 'number') return val;
+  if (val && typeof val === 'object' && 'toMillis' in val && typeof (val as Timestamp).toMillis === 'function') {
+    return (val as Timestamp).toMillis();
+  }
+  return Date.now();
+}
+
+export function useTripData() {
+  const [user, setUser] = useState<User | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [isOnline, setIsOnline] = useState(
+    typeof navigator !== 'undefined' ? navigator.onLine : true
+  );
+  const [loadingData, setLoadingData] = useState(true);
+  const [pendingMap, setPendingMap] = useState<Record<string, boolean>>({});
+  const [writeError, setWriteError] = useState<string | null>(null);
+
+  const [settings, setSettings] = useState<TripSettings | null>(null);
+  const [budgetLines, setBudgetLines] = useState<BudgetLine[]>([]);
+  const [expenses, setExpenses] = useState<Expense[]>([]);
+  const [itineraryDays, setItineraryDays] = useState<ItineraryDay[]>([]);
+  const [bookings, setBookings] = useState<Booking[]>([]);
+  const [places, setPlaces] = useState<Place[]>([]);
+  const [checklist, setChecklist] = useState<ChecklistItem[]>([]);
+  const [notes, setNotes] = useState<TripNote[]>([]);
+  const [activityLog, setActivityLog] = useState<ActivityLogEntry[]>([]);
+
+  const [fxAutoSync, setFxAutoSyncState] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem('canton2027_fx_autosync');
+      return saved === null ? true : saved === 'true';
+    } catch {
+      return true;
+    }
+  });
+  const [fxFetchState, setFxFetchState] = useState<'idle' | 'fetching' | 'ok' | 'offline' | 'error'>('idle');
+  const [fxSource, setFxSource] = useState<string>('Tỷ giá thị trường (30s)');
+  const [fxLastCheckedAt, setFxLastCheckedAt] = useState<number>(0);
+
+  const seedAttemptedRef = useRef(false);
+  const settingsRef = useRef<TripSettings | null>(null);
+  settingsRef.current = settings;
+
+  const actor: ActorId = useMemo(() => {
+    return getActorFromEmail(user?.email) ?? 'quan';
+  }, [user?.email]);
+
+  useEffect(() => {
+    const onOnline = () => setIsOnline(true);
+    const onOffline = () => setIsOnline(false);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, []);
+
+  useEffect(() => {
+    const unsub = onAuthStateChanged(auth, async (nextUser) => {
+      if (nextUser && !isAllowedEmail(nextUser.email)) {
+        setAuthError(
+          `Email "${nextUser.email ?? 'không rõ'}" không được phép truy cập. Chỉ tài khoản của Quân và Vy mới có quyền.`
+        );
+        await signOut(auth);
+        setUser(null);
+        setAuthReady(true);
+        return;
+      }
+      setUser(nextUser);
+      setAuthReady(true);
+      if (!nextUser) {
+        seedAttemptedRef.current = false;
+        setLoadingData(false);
+      }
+    });
+    return unsub;
+  }, []);
+
+  const login = useCallback(async (email: string, password: string) => {
+    setAuthError(null);
+    const trimmed = email.trim().toLowerCase();
+    if (!isAllowedEmail(trimmed)) {
+      throw new Error('Email này không thuộc danh sách Quân hoặc Vy được phép đăng nhập.');
+    }
+    const cred = await signInWithEmailAndPassword(auth, trimmed, password);
+    if (!isAllowedEmail(cred.user.email)) {
+      await signOut(auth);
+      throw new Error('Email này không được phép truy cập ứng dụng.');
+    }
+  }, []);
+
+  const logout = useCallback(async () => {
+    await signOut(auth);
+  }, []);
+
+  // Seed initial data ONCE ONLY if meta/seed does not exist
+  useEffect(() => {
+    if (!authReady || !user || !isAllowedEmail(user.email)) return;
+    if (seedAttemptedRef.current) return;
+    seedAttemptedRef.current = true;
+
+    const currentActor = getActorFromEmail(user.email) ?? 'quan';
+    const currentEmail = user.email ?? '';
+
+    async function ensureSeededOnce() {
+      const seedRef = doc(db, `${TRIP_ROOT}/meta/seed`);
+      try {
+        const seedSnap = await getDoc(seedRef);
+        if (seedSnap.exists()) return;
+
+        // Also check settings/main to ensure we never overwrite if cache exists
+        const settingsRef = doc(db, `${TRIP_ROOT}/settings/main`);
+        const settingsSnap = await getDoc(settingsRef);
+        if (settingsSnap.exists()) return;
+
+        // Only run initial seed when online so we don't duplicate from a cold offline second device
+        if (typeof navigator !== 'undefined' && !navigator.onLine) {
+          seedAttemptedRef.current = false;
+          return;
+        }
+
+        const batch = writeBatch(db);
+        const nowServer = serverTimestamp();
+
+        batch.set(seedRef, {
+          seeded: true,
+          version: 1,
+          ...buildAuditMeta(currentActor, nowServer),
+        });
+
+        batch.set(settingsRef, {
+          ...DEFAULT_SETTINGS,
+          ...buildAuditMeta(currentActor, nowServer),
+        });
+
+        for (const item of SEED_BUDGET_LINES) {
+          const { id, ...rest } = item;
+          batch.set(doc(db, `${TRIP_ROOT}/budgetLines/${id}`), {
+            ...rest,
+            ...buildAuditMeta(currentActor, nowServer),
+          });
+        }
+
+        for (const day of SEED_ITINERARY_DAYS) {
+          const { id, ...rest } = day;
+          batch.set(doc(db, `${TRIP_ROOT}/itineraryDays/${id}`), {
+            ...rest,
+            ...buildAuditMeta(currentActor, nowServer),
+          });
+        }
+
+        for (const place of SEED_PLACES) {
+          const { id, ...rest } = place;
+          batch.set(doc(db, `${TRIP_ROOT}/places/${id}`), {
+            ...rest,
+            ...buildAuditMeta(currentActor, nowServer),
+          });
+        }
+
+        for (const booking of SEED_BOOKINGS) {
+          const { id, ...rest } = booking;
+          batch.set(doc(db, `${TRIP_ROOT}/bookings/${id}`), {
+            ...rest,
+            ...buildAuditMeta(currentActor, nowServer),
+          });
+        }
+
+        for (const chk of SEED_CHECKLIST) {
+          const { id, ...rest } = chk;
+          batch.set(doc(db, `${TRIP_ROOT}/checklist/${id}`), {
+            ...rest,
+            ...buildAuditMeta(currentActor, nowServer),
+          });
+        }
+
+        const logId = createId('log_seed');
+        batch.set(doc(db, `${TRIP_ROOT}/activityLog/${logId}`), {
+          actor: currentActor,
+          actorEmail: currentEmail.slice(0, 120),
+          action: 'seed',
+          module: 'Hệ thống',
+          summary: 'Khởi tạo dữ liệu chuyến đi Quảng Châu 2027',
+          clientTimestamp: Date.now(),
+          ...buildAuditMeta(currentActor, nowServer),
+        });
+
+        await batch.commit();
+      } catch (err) {
+        // Ignore if another device already created meta/seed concurrently
+        const msg = err instanceof Error ? err.message : String(err);
+        if (!msg.includes('PERMISSION_DENIED') && !msg.includes('offline')) {
+          console.error('Seed check note:', msg);
+        }
+      }
+    }
+
+    void ensureSeededOnce();
+  }, [authReady, user, isOnline]);
+
+  // Real-time listeners with metadata tracking for offline/syncing/synced state
+  useEffect(() => {
+    if (!authReady || !user || !isAllowedEmail(user.email)) return;
+    setLoadingData(true);
+
+    const markPending = (key: string, pending: boolean) => {
+      setPendingMap((prev) => {
+        if (prev[key] === pending) return prev;
+        return { ...prev, [key]: pending };
+      });
+    };
+
+    const unsubs: Array<() => void> = [];
+
+    unsubs.push(
+      onSnapshot(
+        doc(db, `${TRIP_ROOT}/settings/main`),
+        { includeMetadataChanges: true },
+        (snap) => {
+          markPending('settings', snap.metadata.hasPendingWrites);
+          if (snap.exists()) {
+            const d = snap.data({ serverTimestamps: 'estimate' });
+            setSettings({
+              startDate: String(d.startDate || DEFAULT_SETTINGS.startDate),
+              fxCnyVnd: Number(d.fxCnyVnd || DEFAULT_SETTINGS.fxCnyVnd),
+              fxUpdatedAt: Number(d.fxUpdatedAt || Date.now()),
+              budgetTarget: Number(d.budgetTarget || DEFAULT_SETTINGS.budgetTarget),
+              budgetCap: Number(d.budgetCap || DEFAULT_SETTINGS.budgetCap),
+              createdBy: d.createdBy || 'quan',
+              updatedBy: d.updatedBy || 'quan',
+              updatedAt: toEpochMs(d.updatedAt),
+            });
+          } else {
+            setSettings({
+              ...DEFAULT_SETTINGS,
+              createdBy: 'quan',
+              updatedBy: 'quan',
+              updatedAt: Date.now(),
+            });
+          }
+          setLoadingData(false);
+        },
+        (err) => handleFirestoreError(err, OperationType.GET, `${TRIP_ROOT}/settings/main`)
+      )
+    );
+
+    const attachList = <T,>(
+      key: string,
+      path: string,
+      q: Query<DocumentData>,
+      mapper: (id: string, data: DocumentData) => T,
+      setter: (items: T[]) => void
+    ) => {
+      const u = onSnapshot(
+        q,
+        { includeMetadataChanges: true },
+        (snap: QuerySnapshot<DocumentData>) => {
+          markPending(key, snap.metadata.hasPendingWrites);
+          const list = snap.docs.map((d) =>
+            mapper(d.id, d.data({ serverTimestamps: 'estimate' }))
+          );
+          setter(list);
+        },
+        (err: unknown) => handleFirestoreError(err, OperationType.LIST, path)
+      );
+      unsubs.push(u);
+    };
+
+    attachList<BudgetLine>(
+      'budgetLines',
+      `${TRIP_ROOT}/budgetLines`,
+      query(collection(db, `${TRIP_ROOT}/budgetLines`), orderBy('order', 'asc'), limit(50)),
+      (id, d) => ({
+        id,
+        categoryKey: d.categoryKey,
+        label: d.label,
+        plannedVND: Number(d.plannedVND || 0),
+        order: Number(d.order || 0),
+        createdBy: d.createdBy,
+        updatedBy: d.updatedBy,
+        updatedAt: toEpochMs(d.updatedAt),
+      }),
+      setBudgetLines
+    );
+
+    attachList<Expense>(
+      'expenses',
+      `${TRIP_ROOT}/expenses`,
+      query(collection(db, `${TRIP_ROOT}/expenses`), limit(500)),
+      (id, d) => ({
+        id,
+        title: d.title,
+        category: d.category,
+        amount: Number(d.amount || 0),
+        currency: d.currency,
+        fxRateUsed: Number(d.fxRateUsed || 3600),
+        amountVND: Number(d.amountVND || 0),
+        paidBy: d.paidBy,
+        date: d.date,
+        note: d.note || '',
+        createdBy: d.createdBy,
+        updatedBy: d.updatedBy,
+        updatedAt: toEpochMs(d.updatedAt),
+      }),
+      (items) => {
+        const sorted = [...items].sort((a, b) => {
+          if (a.date !== b.date) return b.date.localeCompare(a.date);
+          return Number(b.updatedAt || 0) - Number(a.updatedAt || 0);
+        });
+        setExpenses(sorted);
+      }
+    );
+
+    attachList<ItineraryDay>(
+      'itineraryDays',
+      `${TRIP_ROOT}/itineraryDays`,
+      query(collection(db, `${TRIP_ROOT}/itineraryDays`), orderBy('dayNumber', 'asc'), limit(10)),
+      (id, d) => ({
+        id,
+        dayNumber: Number(d.dayNumber || 1),
+        title: d.title,
+        summary: d.summary || '',
+        stops: Array.isArray(d.stops) ? d.stops : [],
+        createdBy: d.createdBy,
+        updatedBy: d.updatedBy,
+        updatedAt: toEpochMs(d.updatedAt),
+      }),
+      setItineraryDays
+    );
+
+    attachList<Booking>(
+      'bookings',
+      `${TRIP_ROOT}/bookings`,
+      query(collection(db, `${TRIP_ROOT}/bookings`), limit(50)),
+      (id, d) => ({
+        id,
+        type: d.type,
+        title: d.title,
+        provider: d.provider || '',
+        confirmationCode: d.confirmationCode || '',
+        dateFrom: d.dateFrom || '',
+        dateTo: d.dateTo || '',
+        amountVND: Number(d.amountVND || 0),
+        status: d.status || 'pending',
+        note: d.note || '',
+        createdBy: d.createdBy,
+        updatedBy: d.updatedBy,
+        updatedAt: toEpochMs(d.updatedAt),
+      }),
+      setBookings
+    );
+
+    attachList<Place>(
+      'places',
+      `${TRIP_ROOT}/places`,
+      query(collection(db, `${TRIP_ROOT}/places`), limit(100)),
+      (id, d) => ({
+        id,
+        name: d.name,
+        nameZh: d.nameZh || '',
+        address: d.address || '',
+        addressZh: d.addressZh || '',
+        category: d.category,
+        priceNote: d.priceNote || '',
+        hours: d.hours || '',
+        rating: d.rating || '',
+        source: d.source || '',
+        verified: Boolean(d.verified),
+        done: Boolean(d.done),
+        createdBy: d.createdBy,
+        updatedBy: d.updatedBy,
+        updatedAt: toEpochMs(d.updatedAt),
+      }),
+      setPlaces
+    );
+
+    attachList<ChecklistItem>(
+      'checklist',
+      `${TRIP_ROOT}/checklist`,
+      query(collection(db, `${TRIP_ROOT}/checklist`), orderBy('order', 'asc'), limit(100)),
+      (id, d) => ({
+        id,
+        title: d.title,
+        category: d.category || 'Chuẩn bị',
+        done: Boolean(d.done),
+        assignee: d.assignee || 'both',
+        order: Number(d.order || 0),
+        createdBy: d.createdBy,
+        updatedBy: d.updatedBy,
+        updatedAt: toEpochMs(d.updatedAt),
+      }),
+      setChecklist
+    );
+
+    attachList<TripNote>(
+      'notes',
+      `${TRIP_ROOT}/notes`,
+      query(collection(db, `${TRIP_ROOT}/notes`), limit(50)),
+      (id, d) => ({
+        id,
+        title: d.title,
+        content: d.content || '',
+        createdBy: d.createdBy,
+        updatedBy: d.updatedBy,
+        updatedAt: toEpochMs(d.updatedAt),
+      }),
+      (items) => {
+        setNotes([...items].sort((a, b) => Number(b.updatedAt || 0) - Number(a.updatedAt || 0)));
+      }
+    );
+
+    attachList<ActivityLogEntry>(
+      'activityLog',
+      `${TRIP_ROOT}/activityLog`,
+      query(
+        collection(db, `${TRIP_ROOT}/activityLog`),
+        orderBy('clientTimestamp', 'desc'),
+        limit(150)
+      ),
+      (id, d) => ({
+        id,
+        actor: d.actor,
+        actorEmail: d.actorEmail || '',
+        action: d.action,
+        module: d.module,
+        summary: d.summary,
+        clientTimestamp: Number(d.clientTimestamp || Date.now()),
+        createdBy: d.createdBy,
+        updatedBy: d.updatedBy,
+        updatedAt: toEpochMs(d.updatedAt),
+      }),
+      setActivityLog
+    );
+
+    return () => {
+      unsubs.forEach((u) => u());
+    };
+  }, [authReady, user]);
+
+  const setFxAutoSync = useCallback((enabled: boolean) => {
+    setFxAutoSyncState(enabled);
+    try {
+      localStorage.setItem('canton2027_fx_autosync', String(enabled));
+    } catch {
+      // ignore storage failure
+    }
+  }, []);
+
+  const syncRealtimeFxNow = useCallback(
+    async (writeLogIfChanged = false) => {
+      if (!user || !isAllowedEmail(user.email)) return;
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        setFxFetchState('offline');
+        setFxLastCheckedAt(Date.now());
+        return;
+      }
+
+      setFxFetchState('fetching');
+      try {
+        const result = await fetchRealtimeCnyVnd();
+        setFxSource(result.source);
+        setFxLastCheckedAt(result.fetchedAt);
+        setFxFetchState('ok');
+
+        const current = settingsRef.current;
+        const currentRate = current?.fxCnyVnd ?? DEFAULT_SETTINGS.fxCnyVnd;
+        const rateChanged = result.rate !== currentRate;
+
+        if (current) {
+          if (rateChanged) {
+            const payload = {
+              startDate: current.startDate,
+              fxCnyVnd: result.rate,
+              fxUpdatedAt: result.fetchedAt,
+              budgetTarget: current.budgetTarget,
+              budgetCap: current.budgetCap,
+              createdBy: current.createdBy ?? actor,
+              updatedBy: actor,
+              updatedAt: serverTimestamp(),
+            };
+            if (writeLogIfChanged) {
+              const batch = writeBatch(db);
+              batch.set(doc(db, `${TRIP_ROOT}/settings/main`), payload, { merge: true });
+              const logId = createId('log');
+              batch.set(doc(db, `${TRIP_ROOT}/activityLog/${logId}`), {
+                actor,
+                actorEmail: (user.email ?? '').slice(0, 120),
+                action: 'update',
+                module: 'Tỷ giá',
+                summary: `Đồng bộ tỷ giá realtime: 1 CNY = ${result.rate.toLocaleString('vi-VN')} ₫`,
+                clientTimestamp: Date.now(),
+                createdBy: actor,
+                updatedBy: actor,
+                updatedAt: serverTimestamp(),
+              });
+              batch.commit().catch(() => {});
+            } else {
+              setDoc(doc(db, `${TRIP_ROOT}/settings/main`), payload, { merge: true }).catch(() => {});
+            }
+          } else {
+            // Update timestamp silently in local view without burning Firestore writes if integer rate is unchanged
+            setSettings((prev) => (prev ? { ...prev, fxUpdatedAt: result.fetchedAt } : prev));
+          }
+        }
+      } catch {
+        setFxFetchState(typeof navigator !== 'undefined' && !navigator.onLine ? 'offline' : 'error');
+        setFxLastCheckedAt(Date.now());
+      }
+    },
+    [actor, user]
+  );
+
+  // Poll realtime exchange rate immediately and every 30 seconds when enabled and online
+  useEffect(() => {
+    if (!authReady || !user || !isAllowedEmail(user.email) || !fxAutoSync) return;
+    if (!isOnline) {
+      setFxFetchState('offline');
+      return;
+    }
+
+    void syncRealtimeFxNow(false);
+    const intervalId = window.setInterval(() => {
+      void syncRealtimeFxNow(false);
+    }, 30_000);
+
+    return () => {
+      window.clearInterval(intervalId);
+    };
+  }, [authReady, user, fxAutoSync, isOnline, syncRealtimeFxNow]);
+
+  const syncStatus: SyncStatus = useMemo(() => {
+    if (!isOnline) return 'offline';
+    const hasPending = Object.values(pendingMap).some(Boolean);
+    return hasPending ? 'syncing' : 'synced';
+  }, [isOnline, pendingMap]);
+
+  // Helper to commit batch optimistically (does not block UI when offline)
+  const commitWithLog = useCallback(
+    (
+      action: ActivityLogEntry['action'],
+      module: string,
+      summary: string,
+      pathForError: string,
+      buildWrites: (batch: ReturnType<typeof writeBatch>, nowServer: ReturnType<typeof serverTimestamp>) => void
+    ) => {
+      if (!user) return;
+      setWriteError(null);
+      const batch = writeBatch(db);
+      const nowServer = serverTimestamp();
+
+      buildWrites(batch, nowServer);
+
+      const logId = createId('log');
+      batch.set(doc(db, `${TRIP_ROOT}/activityLog/${logId}`), {
+        actor,
+        actorEmail: (user.email ?? '').slice(0, 120),
+        action,
+        module: module.slice(0, 40),
+        summary: summary.slice(0, 240),
+        clientTimestamp: Date.now(),
+        createdBy: actor,
+        updatedBy: actor,
+        updatedAt: nowServer,
+      });
+
+      batch.commit().catch((err) => {
+        const message = err instanceof Error ? err.message : String(err);
+        setWriteError(message);
+        try {
+          handleFirestoreError(err, OperationType.WRITE, pathForError);
+        } catch {
+          // Error already logged cleanly
+        }
+      });
+    },
+    [actor, user]
+  );
+
+  // Domain mutation actions
+  const updateSettings = useCallback(
+    (patch: Partial<Pick<TripSettings, 'startDate' | 'fxCnyVnd' | 'fxUpdatedAt' | 'budgetTarget' | 'budgetCap'>>, logSummary: string) => {
+      const current = settings ?? {
+        ...DEFAULT_SETTINGS,
+        createdBy: actor,
+        updatedBy: actor,
+        updatedAt: Date.now(),
+      };
+      commitWithLog('update', 'Cài đặt', logSummary, `${TRIP_ROOT}/settings/main`, (batch, nowServer) => {
+        batch.set(
+          doc(db, `${TRIP_ROOT}/settings/main`),
+          {
+            startDate: patch.startDate ?? current.startDate,
+            fxCnyVnd: patch.fxCnyVnd ?? current.fxCnyVnd,
+            fxUpdatedAt: patch.fxUpdatedAt ?? current.fxUpdatedAt,
+            budgetTarget: patch.budgetTarget ?? current.budgetTarget,
+            budgetCap: patch.budgetCap ?? current.budgetCap,
+            createdBy: current.createdBy ?? actor,
+            updatedBy: actor,
+            updatedAt: nowServer,
+          },
+          { merge: true }
+        );
+      });
+    },
+    [actor, commitWithLog, settings]
+  );
+
+  const updateBudgetLine = useCallback(
+    (line: BudgetLine, plannedVND: number, label?: string) => {
+      const safePlanned = Math.max(0, Math.min(500_000_000, Math.round(plannedVND)));
+      const nextLabel = (label ?? line.label).trim().slice(0, 80) || line.label;
+      commitWithLog(
+        'update',
+        'Ngân sách',
+        `Cập nhật kế hoạch "${nextLabel}"`,
+        `${TRIP_ROOT}/budgetLines/${line.id}`,
+        (batch, nowServer) => {
+          batch.update(doc(db, `${TRIP_ROOT}/budgetLines/${line.id}`), {
+            label: nextLabel,
+            plannedVND: safePlanned,
+            order: line.order,
+            updatedBy: actor,
+            updatedAt: nowServer,
+          });
+        }
+      );
+    },
+    [actor, commitWithLog]
+  );
+
+  const addExpense = useCallback(
+    (input: Omit<Expense, 'id' | 'createdBy' | 'updatedBy' | 'updatedAt'>) => {
+      const id = createId('exp');
+      const safeTitle = input.title.trim().slice(0, 120) || 'Chi tiêu';
+      const safeNote = input.note.trim().slice(0, 300);
+      commitWithLog(
+        'create',
+        'Chi phí',
+        `Thêm chi tiêu "${safeTitle}" (${Math.round(input.amountVND).toLocaleString('vi-VN')} ₫)`,
+        `${TRIP_ROOT}/expenses/${id}`,
+        (batch, nowServer) => {
+          batch.set(doc(db, `${TRIP_ROOT}/expenses/${id}`), {
+            title: safeTitle,
+            category: input.category,
+            amount: input.amount,
+            currency: input.currency,
+            fxRateUsed: input.fxRateUsed,
+            amountVND: Math.round(input.amountVND),
+            paidBy: input.paidBy,
+            date: input.date,
+            note: safeNote,
+            createdBy: actor,
+            updatedBy: actor,
+            updatedAt: nowServer,
+          });
+        }
+      );
+    },
+    [actor, commitWithLog]
+  );
+
+  const updateExpense = useCallback(
+    (expense: Expense, patch: Partial<Omit<Expense, 'id' | 'createdBy' | 'updatedBy' | 'updatedAt'>>) => {
+      const merged = { ...expense, ...patch };
+      const safeTitle = merged.title.trim().slice(0, 120) || 'Chi tiêu';
+      commitWithLog(
+        'update',
+        'Chi phí',
+        `Sửa chi tiêu "${safeTitle}"`,
+        `${TRIP_ROOT}/expenses/${expense.id}`,
+        (batch, nowServer) => {
+          batch.update(doc(db, `${TRIP_ROOT}/expenses/${expense.id}`), {
+            title: safeTitle,
+            category: merged.category,
+            amount: merged.amount,
+            currency: merged.currency,
+            fxRateUsed: merged.fxRateUsed,
+            amountVND: Math.round(merged.amountVND),
+            paidBy: merged.paidBy,
+            date: merged.date,
+            note: merged.note.trim().slice(0, 300),
+            updatedBy: actor,
+            updatedAt: nowServer,
+          });
+        }
+      );
+    },
+    [actor, commitWithLog]
+  );
+
+  const deleteExpense = useCallback(
+    (expense: Expense) => {
+      commitWithLog(
+        'delete',
+        'Chi phí',
+        `Xóa chi tiêu "${expense.title}"`,
+        `${TRIP_ROOT}/expenses/${expense.id}`,
+        (batch) => {
+          batch.delete(doc(db, `${TRIP_ROOT}/expenses/${expense.id}`));
+        }
+      );
+    },
+    [commitWithLog]
+  );
+
+  const updateItineraryStops = useCallback(
+    (day: ItineraryDay, nextStops: ItineraryStop[], logSummary: string, action: 'create' | 'update' | 'delete' | 'toggle' = 'update') => {
+      const boundedStops = nextStops.slice(0, 25).map((s) => ({
+        id: s.id,
+        time: s.time.slice(0, 20),
+        title: s.title.slice(0, 120),
+        placeId: s.placeId.slice(0, 80),
+        hours: s.hours.slice(0, 100),
+        priceNote: s.priceNote.slice(0, 100),
+        note: s.note.slice(0, 200),
+        done: Boolean(s.done),
+      }));
+      commitWithLog(
+        action,
+        'Lịch trình',
+        logSummary,
+        `${TRIP_ROOT}/itineraryDays/${day.id}`,
+        (batch, nowServer) => {
+          batch.update(doc(db, `${TRIP_ROOT}/itineraryDays/${day.id}`), {
+            title: day.title.slice(0, 120),
+            summary: day.summary.slice(0, 240),
+            stops: boundedStops,
+            updatedBy: actor,
+            updatedAt: nowServer,
+          });
+        }
+      );
+    },
+    [actor, commitWithLog]
+  );
+
+  const addBooking = useCallback(
+    (input: Omit<Booking, 'id' | 'createdBy' | 'updatedBy' | 'updatedAt'>) => {
+      const id = createId('bkg');
+      const safeTitle = input.title.trim().slice(0, 120) || 'Đặt chỗ mới';
+      commitWithLog(
+        'create',
+        'Đặt chỗ',
+        `Thêm đặt chỗ "${safeTitle}"`,
+        `${TRIP_ROOT}/bookings/${id}`,
+        (batch, nowServer) => {
+          batch.set(doc(db, `${TRIP_ROOT}/bookings/${id}`), {
+            type: input.type,
+            title: safeTitle,
+            provider: input.provider.trim().slice(0, 120),
+            confirmationCode: input.confirmationCode.trim().slice(0, 60),
+            dateFrom: input.dateFrom.trim().slice(0, 20),
+            dateTo: input.dateTo.trim().slice(0, 20),
+            amountVND: Math.max(0, Math.round(input.amountVND || 0)),
+            status: input.status,
+            note: input.note.trim().slice(0, 300),
+            createdBy: actor,
+            updatedBy: actor,
+            updatedAt: nowServer,
+          });
+        }
+      );
+    },
+    [actor, commitWithLog]
+  );
+
+  const updateBooking = useCallback(
+    (booking: Booking, patch: Partial<Omit<Booking, 'id' | 'createdBy' | 'updatedBy' | 'updatedAt'>>) => {
+      const merged = { ...booking, ...patch };
+      const safeTitle = merged.title.trim().slice(0, 120) || booking.title;
+      commitWithLog(
+        'update',
+        'Đặt chỗ',
+        `Cập nhật đặt chỗ "${safeTitle}"`,
+        `${TRIP_ROOT}/bookings/${booking.id}`,
+        (batch, nowServer) => {
+          batch.update(doc(db, `${TRIP_ROOT}/bookings/${booking.id}`), {
+            type: merged.type,
+            title: safeTitle,
+            provider: merged.provider.trim().slice(0, 120),
+            confirmationCode: merged.confirmationCode.trim().slice(0, 60),
+            dateFrom: merged.dateFrom.trim().slice(0, 20),
+            dateTo: merged.dateTo.trim().slice(0, 20),
+            amountVND: Math.max(0, Math.round(merged.amountVND || 0)),
+            status: merged.status,
+            note: merged.note.trim().slice(0, 300),
+            updatedBy: actor,
+            updatedAt: nowServer,
+          });
+        }
+      );
+    },
+    [actor, commitWithLog]
+  );
+
+  const deleteBooking = useCallback(
+    (booking: Booking) => {
+      commitWithLog(
+        'delete',
+        'Đặt chỗ',
+        `Xóa đặt chỗ "${booking.title}"`,
+        `${TRIP_ROOT}/bookings/${booking.id}`,
+        (batch) => {
+          batch.delete(doc(db, `${TRIP_ROOT}/bookings/${booking.id}`));
+        }
+      );
+    },
+    [commitWithLog]
+  );
+
+  const addPlace = useCallback(
+    (input: Omit<Place, 'id' | 'createdBy' | 'updatedBy' | 'updatedAt'>) => {
+      const id = createId('plc');
+      const safeName = input.name.trim().slice(0, 120) || 'Địa điểm mới';
+      commitWithLog(
+        'create',
+        'Địa điểm',
+        `Thêm địa điểm "${safeName}"`,
+        `${TRIP_ROOT}/places/${id}`,
+        (batch, nowServer) => {
+          batch.set(doc(db, `${TRIP_ROOT}/places/${id}`), {
+            name: safeName,
+            nameZh: input.nameZh.trim().slice(0, 120),
+            address: input.address.trim().slice(0, 200),
+            addressZh: input.addressZh.trim().slice(0, 200),
+            category: input.category,
+            priceNote: input.priceNote.trim().slice(0, 120),
+            hours: input.hours.trim().slice(0, 120),
+            rating: input.rating.trim().slice(0, 40),
+            source: input.source.trim().slice(0, 120),
+            verified: Boolean(input.verified),
+            done: Boolean(input.done),
+            createdBy: actor,
+            updatedBy: actor,
+            updatedAt: nowServer,
+          });
+        }
+      );
+    },
+    [actor, commitWithLog]
+  );
+
+  const updatePlace = useCallback(
+    (place: Place, patch: Partial<Omit<Place, 'id' | 'createdBy' | 'updatedBy' | 'updatedAt'>>, action: 'update' | 'toggle' = 'update') => {
+      const merged = { ...place, ...patch };
+      const safeName = merged.name.trim().slice(0, 120) || place.name;
+      const logMsg =
+        action === 'toggle'
+          ? `${merged.done ? 'Đánh dấu đã đến' : 'Bỏ đánh dấu'} "${safeName}"`
+          : `Sửa địa điểm "${safeName}"`;
+      commitWithLog(
+        action,
+        'Địa điểm',
+        logMsg,
+        `${TRIP_ROOT}/places/${place.id}`,
+        (batch, nowServer) => {
+          batch.update(doc(db, `${TRIP_ROOT}/places/${place.id}`), {
+            name: safeName,
+            nameZh: merged.nameZh.trim().slice(0, 120),
+            address: merged.address.trim().slice(0, 200),
+            addressZh: merged.addressZh.trim().slice(0, 200),
+            category: merged.category,
+            priceNote: merged.priceNote.trim().slice(0, 120),
+            hours: merged.hours.trim().slice(0, 120),
+            rating: merged.rating.trim().slice(0, 40),
+            source: merged.source.trim().slice(0, 120),
+            verified: Boolean(merged.verified),
+            done: Boolean(merged.done),
+            updatedBy: actor,
+            updatedAt: nowServer,
+          });
+        }
+      );
+    },
+    [actor, commitWithLog]
+  );
+
+  const deletePlace = useCallback(
+    (place: Place) => {
+      commitWithLog(
+        'delete',
+        'Địa điểm',
+        `Xóa địa điểm "${place.name}"`,
+        `${TRIP_ROOT}/places/${place.id}`,
+        (batch) => {
+          batch.delete(doc(db, `${TRIP_ROOT}/places/${place.id}`));
+        }
+      );
+    },
+    [commitWithLog]
+  );
+
+  const addChecklistItem = useCallback(
+    (title: string, category: string, assignee: 'both' | ActorId) => {
+      const id = createId('chk');
+      const safeTitle = title.trim().slice(0, 160);
+      if (!safeTitle) return;
+      const nextOrder = checklist.reduce((max, i) => Math.max(max, i.order), 0) + 1;
+      commitWithLog(
+        'create',
+        'Checklist',
+        `Thêm việc cần làm "${safeTitle}"`,
+        `${TRIP_ROOT}/checklist/${id}`,
+        (batch, nowServer) => {
+          batch.set(doc(db, `${TRIP_ROOT}/checklist/${id}`), {
+            title: safeTitle,
+            category: category.trim().slice(0, 40) || 'Chuẩn bị',
+            done: false,
+            assignee,
+            order: Math.min(200, nextOrder),
+            createdBy: actor,
+            updatedBy: actor,
+            updatedAt: nowServer,
+          });
+        }
+      );
+    },
+    [actor, checklist, commitWithLog]
+  );
+
+  const toggleChecklistItem = useCallback(
+    (item: ChecklistItem) => {
+      const nextDone = !item.done;
+      commitWithLog(
+        'toggle',
+        'Checklist',
+        `${nextDone ? 'Hoàn thành' : 'Mở lại'} "${item.title}"`,
+        `${TRIP_ROOT}/checklist/${item.id}`,
+        (batch, nowServer) => {
+          batch.update(doc(db, `${TRIP_ROOT}/checklist/${item.id}`), {
+            title: item.title,
+            category: item.category,
+            done: nextDone,
+            assignee: item.assignee,
+            order: item.order,
+            updatedBy: actor,
+            updatedAt: nowServer,
+          });
+        }
+      );
+    },
+    [actor, commitWithLog]
+  );
+
+  const deleteChecklistItem = useCallback(
+    (item: ChecklistItem) => {
+      commitWithLog(
+        'delete',
+        'Checklist',
+        `Xóa việc "${item.title}"`,
+        `${TRIP_ROOT}/checklist/${item.id}`,
+        (batch) => {
+          batch.delete(doc(db, `${TRIP_ROOT}/checklist/${item.id}`));
+        }
+      );
+    },
+    [commitWithLog]
+  );
+
+  const addNote = useCallback(
+    (title: string, content: string) => {
+      const id = createId('note');
+      const safeTitle = title.trim().slice(0, 120) || 'Ghi chú';
+      commitWithLog(
+        'create',
+        'Ghi chú',
+        `Thêm ghi chú "${safeTitle}"`,
+        `${TRIP_ROOT}/notes/${id}`,
+        (batch, nowServer) => {
+          batch.set(doc(db, `${TRIP_ROOT}/notes/${id}`), {
+            title: safeTitle,
+            content: content.trim().slice(0, 1000),
+            createdBy: actor,
+            updatedBy: actor,
+            updatedAt: nowServer,
+          });
+        }
+      );
+    },
+    [actor, commitWithLog]
+  );
+
+  const deleteNote = useCallback(
+    (note: TripNote) => {
+      commitWithLog(
+        'delete',
+        'Ghi chú',
+        `Xóa ghi chú "${note.title}"`,
+        `${TRIP_ROOT}/notes/${note.id}`,
+        (batch) => {
+          batch.delete(doc(db, `${TRIP_ROOT}/notes/${note.id}`));
+        }
+      );
+    },
+    [commitWithLog]
+  );
+
+  return {
+    user,
+    actor,
+    authReady,
+    authError,
+    isOnline,
+    syncStatus,
+    loadingData,
+    writeError,
+    fxAutoSync,
+    fxFetchState,
+    fxSource,
+    fxLastCheckedAt,
+    setFxAutoSync,
+    syncRealtimeFxNow,
+    settings,
+    budgetLines,
+    expenses,
+    itineraryDays,
+    bookings,
+    places,
+    checklist,
+    notes,
+    activityLog,
+    login,
+    logout,
+    updateSettings,
+    updateBudgetLine,
+    addExpense,
+    updateExpense,
+    deleteExpense,
+    updateItineraryStops,
+    addBooking,
+    updateBooking,
+    deleteBooking,
+    addPlace,
+    updatePlace,
+    deletePlace,
+    addChecklistItem,
+    toggleChecklistItem,
+    deleteChecklistItem,
+    addNote,
+    deleteNote,
+  };
+}

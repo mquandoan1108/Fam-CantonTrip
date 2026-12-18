@@ -1,0 +1,51 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --gz-canvas: #FAF8F5;
+    --gz-surface: #FFFFFF;
+    --gz-surface-subtle: #F3EFE6;
+    --gz-border: #E7E2D8;
+    --gz-crimson: #C8102E;
+    --gz-ink: #1C1917;
+    --gz-muted: #6B6560;
+    --gz-jade: #15805B;
+    --gz-amber: #B45309;
+  }
+
+  html {
+    font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+    background-color: #FAF8F5;
+    color: #1C1917;
+  }
+
+  h1, h2, h3, .font-serif-display {
+    font-family: 'Noto Serif', Georgia, serif;
+  }
+
+  .font-hanzi {
+    font-family: 'Noto Serif SC', 'Noto Serif', serif;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Minimalist warm paper card */
+.lingnan-frame {
+  background-color: #FFFFFF;
+  border: 1px solid #E7E2D8;
+  border-radius: 16px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
