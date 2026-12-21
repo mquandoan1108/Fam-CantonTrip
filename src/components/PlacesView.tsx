@@ -37,9 +37,9 @@ export const PlacesView: React.FC<PlacesViewProps> = ({
   const [editing, setEditing] = useState<Place | null>(null);
 
   const [name, setName] = useState('');
-  const [nameZh, setNameZh] = useState('');
+  const [nameTh, setNameTh] = useState('');
   const [address, setAddress] = useState('');
-  const [addressZh, setAddressZh] = useState('');
+  const [addressTh, setAddressTh] = useState('');
   const [category, setCategory] = useState<PlaceCategory>('eat');
   const [priceNote, setPriceNote] = useState('');
   const [hours, setHours] = useState('');
@@ -55,9 +55,9 @@ export const PlacesView: React.FC<PlacesViewProps> = ({
   const openAdd = () => {
     setEditing(null);
     setName('');
-    setNameZh('');
+    setNameTh('');
     setAddress('');
-    setAddressZh('');
+    setAddressTh('');
     setCategory(filter === 'all' ? 'eat' : filter);
     setPriceNote('');
     setHours('');
@@ -70,9 +70,9 @@ export const PlacesView: React.FC<PlacesViewProps> = ({
   const openEdit = (p: Place) => {
     setEditing(p);
     setName(p.name);
-    setNameZh(p.nameZh);
+    setNameTh(p.nameTh);
     setAddress(p.address);
-    setAddressZh(p.addressZh);
+    setAddressTh(p.addressTh);
     setCategory(p.category);
     setPriceNote(p.priceNote);
     setHours(p.hours);
@@ -87,9 +87,9 @@ export const PlacesView: React.FC<PlacesViewProps> = ({
     if (!name.trim()) return;
     const payload = {
       name: name.trim(),
-      nameZh: nameZh.trim(),
+      nameTh: nameTh.trim(),
       address: address.trim(),
-      addressZh: addressZh.trim(),
+      addressTh: addressTh.trim(),
       category,
       priceNote: priceNote.trim(),
       hours: hours.trim(),
@@ -198,9 +198,9 @@ export const PlacesView: React.FC<PlacesViewProps> = ({
                     }`}
                   >
                     {p.name}{' '}
-                    {p.nameZh && (
+                    {p.nameTh && (
                       <span className="font-thai text-sm font-medium text-[#D4A437]">
-                        {p.nameZh}
+                        {p.nameTh}
                       </span>
                     )}
                   </h3>
@@ -229,8 +229,8 @@ export const PlacesView: React.FC<PlacesViewProps> = ({
               <div className="text-xs text-[#94A3B8] space-y-1 pl-9">
                 <p>
                   {p.address || 'Chưa có địa chỉ'}
-                  {p.addressZh ? ` · ` : ''}
-                  {p.addressZh && <span className="font-thai text-[#F8FAFC]">{p.addressZh}</span>}
+                  {p.addressTh ? ` · ` : ''}
+                  {p.addressTh && <span className="font-thai text-[#F8FAFC]">{p.addressTh}</span>}
                 </p>
                 <p>
                   Giờ: {p.hours || 'Chưa rõ'} · Giá: {p.priceNote || 'Chưa rõ'}
@@ -245,9 +245,9 @@ export const PlacesView: React.FC<PlacesViewProps> = ({
                 onClick={() =>
                   onOpenAddressCard({
                     name: p.name,
-                    nameZh: p.nameZh,
+                    nameTh: p.nameTh,
                     address: p.address,
-                    addressZh: p.addressZh,
+                    addressTh: p.addressTh,
                     hours: p.hours,
                     priceNote: p.priceNote,
                   })
@@ -336,8 +336,8 @@ export const PlacesView: React.FC<PlacesViewProps> = ({
                     id="plc-namezh"
                     type="text"
                     maxLength={120}
-                    value={nameZh}
-                    onChange={(e) => setNameZh(e.target.value)}
+                    value={nameTh}
+                    onChange={(e) => setNameTh(e.target.value)}
                     className="w-full min-h-[44px] rounded-xl bg-[#162238] border border-[#24324A] px-3 text-sm font-thai text-[#F8FAFC] focus:outline-none focus:border-[#D4A437]"
                   />
                 </div>
@@ -365,8 +365,8 @@ export const PlacesView: React.FC<PlacesViewProps> = ({
                   id="plc-addrzh"
                   type="text"
                   maxLength={200}
-                  value={addressZh}
-                  onChange={(e) => setAddressZh(e.target.value)}
+                  value={addressTh}
+                  onChange={(e) => setAddressTh(e.target.value)}
                   className="w-full min-h-[44px] rounded-xl bg-[#162238] border border-[#24324A] px-3 text-sm font-thai text-[#F8FAFC] focus:outline-none focus:border-[#D4A437]"
                 />
               </div>

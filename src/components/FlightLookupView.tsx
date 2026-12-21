@@ -77,7 +77,7 @@ export const FlightLookupView: React.FC<FlightLookupViewProps> = ({
   const [toCode, setToCode] = useState('BKK');
   const [departDate, setDepartDate] = useState(settings.startDate || '');
   const [returnDate, setReturnDate] = useState(
-    settings.startDate ? addDaysISO(settings.startDate, 4) : ''
+    settings.startDate ? addDaysISO(settings.startDate, settings.durationNights ?? 2) : ''
   );
   const [adults, setAdults] = useState(2);
   const [quickStartInput, setQuickStartInput] = useState(settings.startDate || '');
@@ -231,8 +231,8 @@ export const FlightLookupView: React.FC<FlightLookupViewProps> = ({
     const numericPrice = Math.round(Number(priceVND) || 0);
     if (numericPrice <= 0) return;
 
-    const safeDepart = hasValidDates ? departDate : settings.startDate || '2027-04-21';
-    const safeReturn = hasValidDates ? returnDate : addDaysISO(safeDepart, 4);
+    const safeDepart = hasValidDates ? departDate : settings.startDate || '2027-04-23';
+    const safeReturn = hasValidDates ? returnDate : addDaysISO(safeDepart, settings.durationNights ?? 2);
     const payload = {
       from: (fromCode || 'SGN').trim().toUpperCase(),
       to: (toCode || 'BKK').trim().toUpperCase(),
@@ -320,7 +320,7 @@ export const FlightLookupView: React.FC<FlightLookupViewProps> = ({
                   if (/^\d{4}-\d{2}-\d{2}$/.test(quickStartInput)) {
                     onUpdateStartDate(quickStartInput);
                     setDepartDate(quickStartInput);
-                    setReturnDate(addDaysISO(quickStartInput, 4));
+                    setReturnDate(addDaysISO(quickStartInput, settings.durationNights ?? 2));
                   }
                 }}
                 className="min-h-[40px] px-3 rounded-lg bg-[#D4A437] text-[#0B1220] text-xs font-semibold"
@@ -371,7 +371,7 @@ export const FlightLookupView: React.FC<FlightLookupViewProps> = ({
                 const v = e.target.value;
                 setDepartDate(v);
                 if (/^\d{4}-\d{2}-\d{2}$/.test(v)) {
-                  setReturnDate(addDaysISO(v, 4));
+                  setReturnDate(addDaysISO(v, settings.durationNights ?? 2));
                 }
               }}
               className="w-full min-h-[44px] rounded-xl bg-[#162238] border border-[#24324A] px-2.5 text-xs sm:text-sm tabular-nums text-[#F8FAFC] focus:outline-none focus:border-[#D4A437]"
@@ -379,7 +379,7 @@ export const FlightLookupView: React.FC<FlightLookupViewProps> = ({
           </div>
           <div>
             <label htmlFor="flt-ret" className="block text-xs text-[#94A3B8] mb-1">
-              Ngày về (+4 đêm)
+              Ngày về (+{settings.durationNights ?? 2} đêm)
             </label>
             <input
               id="flt-ret"

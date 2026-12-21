@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  GoogleAuthProvider,
   onAuthStateChanged,
   signInWithEmailAndPassword,
+  signInWithPopup,
   signOut,
   type User,
 } from 'firebase/auth';
@@ -61,7 +63,25 @@ import type {
   UserPhrase,
 } from '../types/trip';
 
-const TRIP_ROOT = 'trips/gz2027';
+const TRIP_ROOT = 'trips/bangkok2027';
+const FX_AUTOSYNC_STORAGE_KEY = 'bangkok2027_v2_fx_autosync';
+const OLD_V1_STORAGE_KEYS = [
+  'bangkok2027_phrase_stars',
+  'bangkok2027_translate_providers',
+  'bangkok2027_mymemory_email',
+  'bangkok2027_translate_cache',
+  'bangkok2027_mymemory_quota',
+];
+
+function cleanupOldV1Storage() {
+  try {
+    for (const key of OLD_V1_STORAGE_KEYS) {
+      localStorage.removeItem(key);
+    }
+  } catch {
+    // ignore storage access errors
+  }
+}
 
 function createId(prefix: string): string {
   const rand = Math.random().toString(36).slice(2, 8);
@@ -125,8 +145,9 @@ export function useTripData() {
   const [customPhrases, setCustomPhrases] = useState<UserPhrase[]>([]);
 
   const [fxAutoSync, setFxAutoSyncState] = useState<boolean>(() => {
+    cleanupOldV1Storage();
     try {
-      const saved = localStorage.getItem('canton2027_fx_autosync');
+      const saved = localStorage.getItem(FX_AUTOSYNC_STORAGE_KEY);
       return saved === null ? true : saved === 'true';
     } catch {
       return true;
@@ -189,6 +210,20 @@ export function useTripData() {
     if (!isAllowedEmail(cred.user.email)) {
       await signOut(auth);
       throw new Error('Email này không được phép truy cập ứng dụng.');
+    }
+  }, []);
+
+  const loginWithGoogle = useCallback(async () => {
+    setAuthError(null);
+    const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
+    const cred = await signInWithPopup(auth, provider);
+    if (!isAllowedEmail(cred.user.email)) {
+      const rejected = cred.user.email ?? 'không rõ';
+      await signOut(auth);
+      throw new Error(
+        `Email "${rejected}" không được phép truy cập. Chỉ tài khoản của Quân và Vy mới có quyền.`
+      );
     }
   }, []);
 
@@ -397,7 +432,11 @@ export function useTripData() {
             const d = snap.data({ serverTimestamps: 'estimate' });
             setSettings({
               startDate: String(d.startDate || DEFAULT_SETTINGS.startDate),
-              fxCnyVnd: Number(d.fxCnyVnd || DEFAULT_SETTINGS.fxCnyVnd),
+              durationNights:
+                typeof d.durationNights === 'number' && d.durationNights >= 1
+                  ? Math.round(d.durationNights)
+                  : DEFAULT_SETTINGS.durationNights,
+              fxThbVnd: Number(d.fxThbVnd || DEFAULT_SETTINGS.fxThbVnd),
               fxUpdatedAt: Number(d.fxUpdatedAt || Date.now()),
               budgetTarget: Number(d.budgetTarget || DEFAULT_SETTINGS.budgetTarget),
               budgetCap: Number(d.budgetCap || DEFAULT_SETTINGS.budgetCap),
@@ -438,6 +477,19 @@ export function useTripData() {
       )
     );
 
+    const notifyRulesPending = () => {
+      setWriteError(
+        'Chưa thể đọc/ghi đường dẫn trips/bangkok2027 trên Firestore do firestore.rules chưa được đồng bộ trên project genial-sequence-fzbz0. Ứng dụng đang hiển thị dữ liệu mặc định Bangkok 23–25/4/2027.'
+      );
+    };
+
+    const withAuditFallback = <T extends object>(item: T) => ({
+      ...item,
+      createdBy: 'quan' as ActorId,
+      updatedBy: 'quan' as ActorId,
+      updatedAt: Date.now(),
+    });
+
     const attachList = <T,>(
       key: string,
       path: string,
@@ -457,8 +509,16 @@ export function useTripData() {
           setter(list);
         },
         (err: unknown) => {
-          if (onPermissionDenied && isPermissionDeniedError(err)) {
-            onPermissionDenied();
+          markPending(key, false);
+          if (isPermissionDeniedError(err)) {
+            if (onPermissionDenied) {
+              onPermissionDenied();
+            } else {
+              notifyRulesPending();
+            }
+            return;
+          }
+          if (isOfflineError(err)) {
             return;
           }
           handleFirestoreError(err, OperationType.LIST, path);
@@ -476,12 +536,19 @@ export function useTripData() {
         categoryKey: d.categoryKey,
         label: d.label,
         plannedVND: Number(d.plannedVND || 0),
+        capVND: typeof d.capVND === 'number' ? Number(d.capVND) : undefined,
         order: Number(d.order || 0),
         createdBy: d.createdBy,
         updatedBy: d.updatedBy,
         updatedAt: toEpochMs(d.updatedAt),
       }),
-      setBudgetLines
+      setBudgetLines,
+      () => {
+        notifyRulesPending();
+        setBudgetLines((prev) =>
+          prev.length > 0 ? prev : SEED_BUDGET_LINES.map((b) => withAuditFallback(b))
+        );
+      }
     );
 
     attachList<Expense>(
@@ -509,6 +576,10 @@ export function useTripData() {
           return Number(b.updatedAt || 0) - Number(a.updatedAt || 0);
         });
         setExpenses(sorted);
+      },
+      () => {
+        notifyRulesPending();
+        setExpenses((prev) => prev);
       }
     );
 
@@ -526,7 +597,13 @@ export function useTripData() {
         updatedBy: d.updatedBy,
         updatedAt: toEpochMs(d.updatedAt),
       }),
-      setItineraryDays
+      setItineraryDays,
+      () => {
+        notifyRulesPending();
+        setItineraryDays((prev) =>
+          prev.length > 0 ? prev : SEED_ITINERARY_DAYS.map((d) => withAuditFallback(d))
+        );
+      }
     );
 
     attachList<Booking>(
@@ -548,7 +625,13 @@ export function useTripData() {
         updatedBy: d.updatedBy,
         updatedAt: toEpochMs(d.updatedAt),
       }),
-      setBookings
+      setBookings,
+      () => {
+        notifyRulesPending();
+        setBookings((prev) =>
+          prev.length > 0 ? prev : SEED_BOOKINGS.map((b) => withAuditFallback(b))
+        );
+      }
     );
 
     attachList<Place>(
@@ -558,9 +641,9 @@ export function useTripData() {
       (id, d) => ({
         id,
         name: d.name,
-        nameZh: d.nameZh || '',
+        nameTh: d.nameTh || '',
         address: d.address || '',
-        addressZh: d.addressZh || '',
+        addressTh: d.addressTh || '',
         category: d.category,
         priceNote: d.priceNote || '',
         hours: d.hours || '',
@@ -572,7 +655,13 @@ export function useTripData() {
         updatedBy: d.updatedBy,
         updatedAt: toEpochMs(d.updatedAt),
       }),
-      setPlaces
+      setPlaces,
+      () => {
+        notifyRulesPending();
+        setPlaces((prev) =>
+          prev.length > 0 ? prev : SEED_PLACES.map((p) => withAuditFallback(p))
+        );
+      }
     );
 
     attachList<ChecklistItem>(
@@ -590,7 +679,13 @@ export function useTripData() {
         updatedBy: d.updatedBy,
         updatedAt: toEpochMs(d.updatedAt),
       }),
-      setChecklist
+      setChecklist,
+      () => {
+        notifyRulesPending();
+        setChecklist((prev) =>
+          prev.length > 0 ? prev : SEED_CHECKLIST.map((c) => withAuditFallback(c))
+        );
+      }
     );
 
     attachList<TripNote>(
@@ -607,6 +702,12 @@ export function useTripData() {
       }),
       (items) => {
         setNotes([...items].sort((a, b) => Number(b.updatedAt || 0) - Number(a.updatedAt || 0)));
+      },
+      () => {
+        notifyRulesPending();
+        setNotes((prev) =>
+          prev.length > 0 ? prev : SEED_NOTES.map((n) => withAuditFallback(n))
+        );
       }
     );
 
@@ -630,7 +731,10 @@ export function useTripData() {
         updatedBy: d.updatedBy,
         updatedAt: toEpochMs(d.updatedAt),
       }),
-      setActivityLog
+      setActivityLog,
+      () => {
+        notifyRulesPending();
+      }
     );
 
     attachList<FlightQuote>(
@@ -684,7 +788,7 @@ export function useTripData() {
         name: String(d.name || ''),
         area: String(d.area || ''),
         distanceKm: Number(d.distanceKm || 0),
-        pricePerNightCNY: Number(d.pricePerNightCNY || 0),
+        pricePerNightTHB: Number(d.pricePerNightTHB || 0),
         nights: Number(d.nights || 4),
         rating: String(d.rating || ''),
         ratingSource: String(d.ratingSource || ''),
@@ -709,7 +813,9 @@ export function useTripData() {
       },
       () => {
         setLookupRulesBlocked(true);
-        setHotelQuotes([]);
+        setHotelQuotes((prev) =>
+          prev.length > 0 ? prev : SEED_HOTEL_QUOTES.map((h) => withAuditFallback(h))
+        );
       }
     );
 
@@ -720,8 +826,8 @@ export function useTripData() {
       (id, d) => ({
         id,
         vi: String(d.vi || ''),
-        zh: String(d.zh || ''),
-        pinyin: String(d.pinyin || ''),
+        th: String(d.th || ''),
+        pronunciation: String(d.pronunciation || ''),
         category: d.category || 'greetings',
         machine: Boolean(d.machine),
         createdBy: d.createdBy || 'quan',
@@ -747,7 +853,7 @@ export function useTripData() {
   const setFxAutoSync = useCallback((enabled: boolean) => {
     setFxAutoSyncState(enabled);
     try {
-      localStorage.setItem('canton2027_fx_autosync', String(enabled));
+      localStorage.setItem(FX_AUTOSYNC_STORAGE_KEY, String(enabled));
     } catch {
       // ignore storage failure
     }
@@ -770,21 +876,21 @@ export function useTripData() {
         setFxFetchState('ok');
 
         const current = settingsRef.current;
-        const currentRate = current?.fxCnyVnd ?? DEFAULT_SETTINGS.fxCnyVnd;
+        const currentRate = current?.fxThbVnd ?? DEFAULT_SETTINGS.fxThbVnd;
         const rateChanged = result.rate !== currentRate;
 
         if (current) {
           if (rateChanged) {
             const settingsDocRef = doc(db, `${TRIP_ROOT}/settings/main`);
             const updatePayload = {
-              fxCnyVnd: result.rate,
+              fxThbVnd: result.rate,
               fxUpdatedAt: result.fetchedAt,
               updatedBy: actor,
               updatedAt: serverTimestamp(),
             };
             const createPayload = {
               startDate: current.startDate,
-              fxCnyVnd: result.rate,
+              fxThbVnd: result.rate,
               fxUpdatedAt: result.fetchedAt,
               budgetTarget: current.budgetTarget,
               budgetCap: current.budgetCap,
@@ -886,7 +992,7 @@ export function useTripData() {
       batch.commit().catch((err) => {
         if (isPermissionDeniedError(err)) {
           setWriteError(
-            'Thiếu quyền ghi Firestore (Missing or insufficient permissions). Hãy deploy lại file firestore.rules mới nhất lên Firebase Console cho project graphical-button-4m2sj.'
+            'Thiếu quyền ghi Firestore (Missing or insufficient permissions). Hãy deploy lại file firestore.rules mới nhất cho project genial-sequence-fzbz0.'
           );
           return;
         }
@@ -908,7 +1014,7 @@ export function useTripData() {
       patch: Partial<
         Pick<
           TripSettings,
-          'startDate' | 'fxCnyVnd' | 'fxUpdatedAt' | 'budgetTarget' | 'budgetCap' | 'flightProviders' | 'hotelProviders'
+          'startDate' | 'durationNights' | 'fxThbVnd' | 'fxUpdatedAt' | 'budgetTarget' | 'budgetCap' | 'flightProviders' | 'hotelProviders'
         >
       >,
       logSummary: string
@@ -928,7 +1034,8 @@ export function useTripData() {
             updatedAt: nowServer,
           };
           if (patch.startDate !== undefined) updatePayload.startDate = patch.startDate;
-          if (patch.fxCnyVnd !== undefined) updatePayload.fxCnyVnd = patch.fxCnyVnd;
+          if (patch.durationNights !== undefined) updatePayload.durationNights = patch.durationNights;
+          if (patch.fxThbVnd !== undefined) updatePayload.fxThbVnd = patch.fxThbVnd;
           if (patch.fxUpdatedAt !== undefined) updatePayload.fxUpdatedAt = patch.fxUpdatedAt;
           if (patch.budgetTarget !== undefined) updatePayload.budgetTarget = patch.budgetTarget;
           if (patch.budgetCap !== undefined) updatePayload.budgetCap = patch.budgetCap;
@@ -948,7 +1055,8 @@ export function useTripData() {
         } else {
           const createPayload: Record<string, unknown> = {
             startDate: patch.startDate ?? current.startDate,
-            fxCnyVnd: patch.fxCnyVnd ?? current.fxCnyVnd,
+            durationNights: patch.durationNights ?? current.durationNights ?? 2,
+            fxThbVnd: patch.fxThbVnd ?? current.fxThbVnd,
             fxUpdatedAt: patch.fxUpdatedAt ?? current.fxUpdatedAt,
             budgetTarget: patch.budgetTarget ?? current.budgetTarget,
             budgetCap: patch.budgetCap ?? current.budgetCap,
@@ -1003,7 +1111,7 @@ export function useTripData() {
             settingsDocRef,
             {
               startDate: current.startDate,
-              fxCnyVnd: current.fxCnyVnd,
+              fxThbVnd: current.fxThbVnd,
               fxUpdatedAt: current.fxUpdatedAt,
               budgetTarget: current.budgetTarget,
               budgetCap: current.budgetCap,
@@ -1021,7 +1129,7 @@ export function useTripData() {
       } catch (err) {
         if (isPermissionDeniedError(err)) {
           setWriteError(
-            'Thiếu quyền lưu cài đặt Azure F0: bạn cần deploy lại file firestore.rules mới nhất lên Firebase Console cho project graphical-button-4m2sj.'
+            'Thiếu quyền lưu cài đặt Azure F0: bạn cần deploy lại file firestore.rules mới nhất cho project genial-sequence-fzbz0.'
           );
           return false;
         }
@@ -1248,9 +1356,9 @@ export function useTripData() {
         (batch, nowServer) => {
           batch.set(doc(db, `${TRIP_ROOT}/places/${id}`), {
             name: safeName,
-            nameZh: input.nameZh.trim().slice(0, 120),
+            nameTh: input.nameTh.trim().slice(0, 120),
             address: input.address.trim().slice(0, 200),
-            addressZh: input.addressZh.trim().slice(0, 200),
+            addressTh: input.addressTh.trim().slice(0, 200),
             category: input.category,
             priceNote: input.priceNote.trim().slice(0, 120),
             hours: input.hours.trim().slice(0, 120),
@@ -1284,9 +1392,9 @@ export function useTripData() {
         (batch, nowServer) => {
           batch.update(doc(db, `${TRIP_ROOT}/places/${place.id}`), {
             name: safeName,
-            nameZh: merged.nameZh.trim().slice(0, 120),
+            nameTh: merged.nameTh.trim().slice(0, 120),
             address: merged.address.trim().slice(0, 200),
-            addressZh: merged.addressZh.trim().slice(0, 200),
+            addressTh: merged.addressTh.trim().slice(0, 200),
             category: merged.category,
             priceNote: merged.priceNote.trim().slice(0, 120),
             hours: merged.hours.trim().slice(0, 120),
@@ -1649,16 +1757,16 @@ export function useTripData() {
       const id = createId('hq');
       const nowMs = Date.now();
       const safeName = input.name.trim().slice(0, 120) || 'Khách sạn mới';
-      const safeCNY = Math.max(0, Math.min(100_000, Number(input.pricePerNightCNY || 0)));
+      const safeTHB = Math.max(0, Math.min(100_000, Number(input.pricePerNightTHB || 0)));
       const safeNights = Math.max(1, Math.min(30, Math.round(input.nights || 4)));
       const safePlatform = input.platform.trim().slice(0, 80) || 'Tự nhập';
-      const totalVND = safeCNY > 0 ? Math.min(500_000_000, Math.round(safeCNY * safeNights * fxRate)) : 0;
+      const totalVND = safeTHB > 0 ? Math.min(500_000_000, Math.round(safeTHB * safeNights * fxRate)) : 0;
 
       const initialHistory =
-        safeCNY > 0
+        safeTHB > 0
           ? [
               {
-                pricePerNightCNY: safeCNY,
+                pricePerNightTHB: safeTHB,
                 fxRate: Math.round(fxRate),
                 totalVND,
                 recordedAt: nowMs,
@@ -1670,14 +1778,14 @@ export function useTripData() {
       commitWithLog(
         'create',
         'Tra cứu KS',
-        `Thêm khách sạn "${safeName}"${safeCNY > 0 ? ` (${safeCNY} ฿/đêm)` : ''}`,
+        `Thêm khách sạn "${safeName}"${safeTHB > 0 ? ` (${safeTHB} ฿/đêm)` : ''}`,
         `${TRIP_ROOT}/hotelQuotes/${id}`,
         (batch, nowServer) => {
           batch.set(doc(db, `${TRIP_ROOT}/hotelQuotes/${id}`), {
             name: safeName,
             area: input.area.trim().slice(0, 120),
             distanceKm: Math.max(0, Math.min(200, Number(input.distanceKm || 0))),
-            pricePerNightCNY: safeCNY,
+            pricePerNightTHB: safeTHB,
             nights: safeNights,
             rating: input.rating.trim().slice(0, 40),
             ratingSource: input.ratingSource.trim().slice(0, 80),
@@ -1711,17 +1819,17 @@ export function useTripData() {
       const nowMs = Date.now();
       const merged = { ...hotel, ...patch };
       const safeName = merged.name.trim().slice(0, 120) || hotel.name;
-      const safeCNY = Math.max(0, Math.min(100_000, Number(merged.pricePerNightCNY || 0)));
+      const safeTHB = Math.max(0, Math.min(100_000, Number(merged.pricePerNightTHB || 0)));
       const safeNights = Math.max(1, Math.min(30, Math.round(merged.nights || 4)));
       const safePlatform = merged.platform.trim().slice(0, 80) || 'Tự nhập';
-      const totalVND = safeCNY > 0 ? Math.min(500_000_000, Math.round(safeCNY * safeNights * fxRate)) : 0;
+      const totalVND = safeTHB > 0 ? Math.min(500_000_000, Math.round(safeTHB * safeNights * fxRate)) : 0;
 
       let nextHistory = Array.isArray(hotel.priceHistory) ? [...hotel.priceHistory] : [];
-      if (safeCNY > 0 && (appendPricePoint || safeCNY !== hotel.pricePerNightCNY)) {
+      if (safeTHB > 0 && (appendPricePoint || safeTHB !== hotel.pricePerNightTHB)) {
         nextHistory = [
           ...nextHistory,
           {
-            pricePerNightCNY: safeCNY,
+            pricePerNightTHB: safeTHB,
             fxRate: Math.round(fxRate),
             totalVND,
             recordedAt: nowMs,
@@ -1733,14 +1841,14 @@ export function useTripData() {
       commitWithLog(
         'update',
         'Tra cứu KS',
-        `Cập nhật "${safeName}"${safeCNY > 0 ? ` (${safeCNY} ฿/đêm)` : ''}`,
+        `Cập nhật "${safeName}"${safeTHB > 0 ? ` (${safeTHB} ฿/đêm)` : ''}`,
         `${TRIP_ROOT}/hotelQuotes/${hotel.id}`,
         (batch, nowServer) => {
           batch.update(doc(db, `${TRIP_ROOT}/hotelQuotes/${hotel.id}`), {
             name: safeName,
             area: merged.area.trim().slice(0, 120),
             distanceKm: Math.max(0, Math.min(200, Number(merged.distanceKm || 0))),
-            pricePerNightCNY: safeCNY,
+            pricePerNightTHB: safeTHB,
             nights: safeNights,
             rating: merged.rating.trim().slice(0, 40),
             ratingSource: merged.ratingSource.trim().slice(0, 80),
@@ -1785,7 +1893,7 @@ export function useTripData() {
       const hotelBudgetLine = budgetLines.find((b) => b.categoryKey === 'hotel');
       const noteParts = [
         'Đã chọn, chưa đặt',
-        `${hotel.pricePerNightCNY} ฿/đêm × ${hotel.nights} đêm`,
+        `${hotel.pricePerNightTHB} ฿/đêm × ${hotel.nights} đêm`,
         hotel.breakfastIncluded ? 'Có bữa sáng' : 'Không bữa sáng',
         hotel.cancellationPolicy ? `Hủy: ${hotel.cancellationPolicy}` : '',
       ]
@@ -1834,9 +1942,9 @@ export function useTripData() {
     (input: Omit<UserPhrase, 'id' | 'createdBy' | 'updatedBy' | 'updatedAt'>) => {
       const id = createId('phr');
       const safeVi = input.vi.trim().slice(0, 160);
-      const safeZh = input.zh.trim().slice(0, 200);
-      const safePinyin = input.pinyin.trim().slice(0, 240);
-      if (!safeVi || !safeZh) return;
+      const safeTh = input.th.trim().slice(0, 200);
+      const safePronunciation = input.pronunciation.trim().slice(0, 240);
+      if (!safeVi || !safeTh) return;
 
       commitWithLog(
         'create',
@@ -1846,8 +1954,8 @@ export function useTripData() {
         (batch, nowServer) => {
           batch.set(doc(db, `${TRIP_ROOT}/phrases/${id}`), {
             vi: safeVi,
-            zh: safeZh,
-            pinyin: safePinyin,
+            th: safeTh,
+            pronunciation: safePronunciation,
             category: input.category,
             ...(input.machine ? { machine: true } : {}),
             createdBy: actor,
@@ -1877,21 +1985,10 @@ export function useTripData() {
 
   const needsBangkokMigration = useMemo(() => {
     if (loadingData || !settings) return false;
-    const hasLegacyPlace = places.some(
-      (p) =>
-        p.id === 'place_taotaoju' ||
-        p.id === 'place_guangzhou_rest' ||
-        p.id === 'place_canton_tower' ||
-        /quảng châu|guangzhou|tao tao ju/i.test(p.name)
-    );
-    const hasLegacyBudget = budgetLines.some((b) =>
-      /trung quốc|dim sum|quảng châu/i.test(b.label)
-    );
-    const hasLegacyHotel = hotelQuotes.some((h) =>
-      /landmark canton|beijing rd|bắc kinh lộ|guangzhou/i.test(`${h.name} ${h.area}`)
-    );
-    return hasLegacyPlace || hasLegacyBudget || hasLegacyHotel;
-  }, [loadingData, settings, places, budgetLines, hotelQuotes]);
+    const isOldStartDate = settings.startDate !== DEFAULT_SETTINGS.startDate;
+    const hasExtraDays = itineraryDays.length > SEED_ITINERARY_DAYS.length;
+    return isOldStartDate || hasExtraDays;
+  }, [loadingData, settings, itineraryDays.length]);
 
   const migrateToBangkok = useCallback(
     async (options?: { resetExpenses?: boolean; resetNotes?: boolean }): Promise<boolean> => {
@@ -1937,6 +2034,10 @@ export function useTripData() {
           'checklist',
           new Set(SEED_CHECKLIST.map((c) => c.id))
         );
+        await replaceCollectionIds(
+          'itineraryDays',
+          new Set(SEED_ITINERARY_DAYS.map((d) => d.id))
+        );
         if (options?.resetExpenses) {
           await replaceCollectionIds('expenses', new Set());
         }
@@ -1947,12 +2048,13 @@ export function useTripData() {
           );
         }
 
-        // 2. Write Bangkok settings + seed collections
+        // 2. Write Bangkok 3N2D settings + seed collections
         const batch = writeBatch(db);
         const settingsRef = doc(db, `${TRIP_ROOT}/settings/main`);
         const settingsPayload: Record<string, unknown> = {
           startDate: DEFAULT_SETTINGS.startDate,
-          fxCnyVnd: DEFAULT_SETTINGS.fxCnyVnd,
+          durationNights: DEFAULT_SETTINGS.durationNights,
+          fxThbVnd: DEFAULT_SETTINGS.fxThbVnd,
           fxUpdatedAt: nowMs,
           budgetTarget: DEFAULT_SETTINGS.budgetTarget,
           budgetCap: DEFAULT_SETTINGS.budgetCap,
@@ -2036,7 +2138,7 @@ export function useTripData() {
           actorEmail: currentEmail.slice(0, 120),
           action: 'seed',
           module: 'Hệ thống',
-          summary: 'Cập nhật toàn bộ dữ liệu sang Bangkok tháng 4/2027 (21–25/4, mục tiêu 25tr/trần 30tr)',
+          summary: 'Cập nhật toàn bộ dữ liệu sang Bangkok 3N2Đ (23–25/4/2027, mục tiêu 25tr/trần 30tr)',
           clientTimestamp: nowMs,
           ...buildAuditMeta(currentActor, nowServer),
         });
@@ -2116,6 +2218,7 @@ export function useTripData() {
     hotelQuotes,
     customPhrases,
     login,
+    loginWithGoogle,
     logout,
     updateSettings,
     updateAzureTranslationSettings,

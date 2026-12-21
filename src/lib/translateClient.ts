@@ -1,7 +1,7 @@
 import { loadMyMemoryEmail, normalizeSearchText } from './communicateHelpers';
 import type { MergedPhraseItem } from '../types/trip';
 
-export type TranslateDirection = 'vi-zh' | 'zh-vi';
+export type TranslateDirection = 'vi-th' | 'th-vi';
 
 export type TranslateSourceType = 'phrasebook' | 'cache' | 'mymemory' | 'azure';
 
@@ -18,7 +18,7 @@ export interface TranslateSuccessResult {
   isMachine: boolean;
   providerNote?: string;
   translatedText: string;
-  pinyin?: string;
+  pronunciation?: string;
   backTranslation?: string;
   backTranslationWarning?: string;
   matchedItem?: MergedPhraseItem;
@@ -51,15 +51,15 @@ export const TRANSLATE_TIMEOUT_MS = 8000;
 export const MAX_TRANSLATE_INPUT_CHARS = 300;
 export const MYMEMORY_CHUNK_MAX_BYTES = 450;
 
-const TRANSLATE_CACHE_KEY = 'bangkok2027_translate_cache';
-const MYMEMORY_QUOTA_KEY = 'bangkok2027_mymemory_quota';
+const TRANSLATE_CACHE_KEY = 'bangkok2027_v2_translate_cache';
+const MYMEMORY_QUOTA_KEY = 'bangkok2027_v2_mymemory_quota';
 const MAX_CACHE_ENTRIES = 200;
 
 interface CachedTranslationEntry {
   key: string;
   direction: TranslateDirection;
   translatedText: string;
-  pinyin?: string;
+  pronunciation?: string;
   backTranslation?: string;
   isMachine: boolean;
   providerNote?: string;
@@ -130,7 +130,7 @@ function stripPunctuationForMatch(text: string): string {
 }
 
 function normalizePhraseMatchKey(text: string, direction: TranslateDirection): string {
-  const base = direction === 'vi-zh' ? normalizeSearchText(text) : (text || '').trim();
+  const base = direction === 'vi-th' ? normalizeSearchText(text) : (text || '').trim();
   return stripPunctuationForMatch(base);
 }
 
@@ -154,19 +154,19 @@ export function findPhrasebookMatch(
 
   // 1. Exact normalized match
   for (const item of phrases) {
-    const candidate = direction === 'vi-zh' ? item.vi : item.zh;
+    const candidate = direction === 'vi-th' ? item.vi : item.th;
     const candidateKey = normalizePhraseMatchKey(candidate, direction);
     if (candidateKey && candidateKey === queryKey) {
       return item;
     }
   }
 
-  // 2. Close match (only for meaningful phrases >= 4 chars / 2+ tokens in vi-zh, >= 2 chars in zh-vi)
-  if (direction === 'zh-vi') {
+  // 2. Close match (only for meaningful phrases >= 4 chars / 2+ tokens in vi-th, >= 2 chars in th-vi)
+  if (direction === 'th-vi') {
     const compactQuery = queryKey.replace(/\s+/g, '');
     if (compactQuery.length < 2) return null;
     for (const item of phrases) {
-      const compactCand = normalizePhraseMatchKey(item.zh, 'zh-vi').replace(/\s+/g, '');
+      const compactCand = normalizePhraseMatchKey(item.th, 'th-vi').replace(/\s+/g, '');
       if (!compactCand) continue;
       if (
         (compactCand.includes(compactQuery) || compactQuery.includes(compactCand)) &&
@@ -188,7 +188,7 @@ export function findPhrasebookMatch(
   let bestScore = 0;
 
   for (const item of phrases) {
-    const candKey = normalizePhraseMatchKey(item.vi, 'vi-zh');
+    const candKey = normalizePhraseMatchKey(item.vi, 'vi-th');
     if (!candKey) continue;
     const candTokens = tokenizeWords(candKey);
     const candCoreTokens = candTokens.filter((t) => !VIET_FILLER_TOKENS.has(t));
@@ -224,7 +224,7 @@ export function findPhrasebookMatch(
 
 function makeCacheKey(text: string, direction: TranslateDirection): string {
   const norm =
-    direction === 'vi-zh'
+    direction === 'vi-th'
       ? normalizeSearchText(text).replace(/\s+/g, ' ')
       : (text || '').trim().replace(/\s+/g, ' ');
   return `${direction}|${norm}`;
@@ -446,7 +446,7 @@ async function translateSingleChunkViaMyMemory(
   email: string,
   fetchImpl: typeof fetch
 ): Promise<string> {
-  const langPair = direction === 'vi-zh' ? 'vi|th' : 'th|vi';
+  const langPair = direction === 'vi-th' ? 'vi|th' : 'th|vi';
   const deParam = email ? `&de=${encodeURIComponent(email)}` : '';
   const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(
     chunk
@@ -514,7 +514,7 @@ async function translateViaMyMemory(
     const out = await translateSingleChunkViaMyMemory(chunk, direction, email, fetchImpl);
     parts.push(out);
   }
-  return direction === 'vi-zh' ? parts.join('') : parts.join(' ');
+  return direction === 'vi-th' ? parts.join('') : parts.join(' ');
 }
 
 async function translateViaAzureF0(
@@ -529,8 +529,8 @@ async function translateViaAzureF0(
     throw new ProviderCallError('NETWORK_BLOCKED', 'Azure chưa được bật');
   }
 
-  const from = direction === 'vi-zh' ? 'vi' : 'th';
-  const to = direction === 'vi-zh' ? 'th' : 'vi';
+  const from = direction === 'vi-th' ? 'vi' : 'th';
+  const to = direction === 'vi-th' ? 'th' : 'vi';
   const url = `https://api.cognitive.microsofttranslator.com/translate?api-version=3.0&from=${encodeURIComponent(
     from
   )}&to=${encodeURIComponent(to)}`;
@@ -611,8 +611,8 @@ export async function translateInApp({
       source: 'phrasebook',
       badge: 'Từ sổ cụm từ',
       isMachine: false,
-      translatedText: direction === 'vi-zh' ? phraseMatch.zh : phraseMatch.vi,
-      pinyin: phraseMatch.pinyin || undefined,
+      translatedText: direction === 'vi-th' ? phraseMatch.th : phraseMatch.vi,
+      pronunciation: phraseMatch.pronunciation || undefined,
       matchedItem: phraseMatch,
     };
   }
@@ -627,7 +627,7 @@ export async function translateInApp({
       isMachine: cached.isMachine,
       providerNote: cached.providerNote,
       translatedText: cached.translatedText,
-      pinyin: cached.pinyin,
+      pronunciation: cached.pronunciation,
       backTranslation: cached.backTranslation,
     };
   }
@@ -679,16 +679,16 @@ export async function translateInApp({
     }
   }
 
-  // Optional reverse translation check for vi -> zh (ON by default)
+  // Optional reverse translation check for vi -> th (ON by default)
   let backTranslation: string | undefined;
   let backTranslationWarning: string | undefined;
 
-  if (direction === 'vi-zh' && reverseCheck && translatedText) {
+  if (direction === 'vi-th' && reverseCheck && translatedText) {
     if (usedProvider === 'azure' && canUseAzure && azureConfig) {
       try {
         backTranslation = await translateViaAzureF0(
           translatedText,
-          'zh-vi',
+          'th-vi',
           azureConfig,
           fetchImpl
         );
@@ -698,7 +698,7 @@ export async function translateInApp({
     }
     if (!backTranslation) {
       try {
-        backTranslation = await translateViaMyMemory(translatedText, 'zh-vi', email, fetchImpl);
+        backTranslation = await translateViaMyMemory(translatedText, 'th-vi', email, fetchImpl);
       } catch (err) {
         if (err instanceof ProviderCallError && err.code === 'QUOTA_EXCEEDED') {
           backTranslationWarning = 'Không đủ lượt kiểm tra dịch ngược hôm nay.';

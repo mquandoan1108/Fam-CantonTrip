@@ -25,7 +25,7 @@ export const PhrasesView: React.FC = () => {
 
   const handleCopy = async (item: PhraseItem) => {
     try {
-      await navigator.clipboard.writeText(item.zh);
+      await navigator.clipboard.writeText(item.th);
       setCopiedId(item.id);
       setTimeout(() => setCopiedId(null), 1500);
     } catch {
@@ -69,8 +69,8 @@ export const PhrasesView: React.FC = () => {
             <div className="space-y-1.5">
               <p className="text-xs font-medium text-[#D4A437]">{CAT_LABELS[p.category]}</p>
               <p className="text-sm font-semibold text-[#F8FAFC]">{p.vi}</p>
-              <p className="font-thai text-xl font-bold text-[#F8FAFC] pt-1">{p.zh}</p>
-              <p className="text-xs text-[#94A3B8] italic">{p.pinyin}</p>
+              <p className="font-thai text-xl font-bold text-[#F8FAFC] pt-1">{p.th}</p>
+              <p className="text-xs text-[#94A3B8] italic">{p.pronunciation}</p>
             </div>
 
             <div className="flex gap-2">
@@ -121,9 +121,9 @@ export const PhrasesView: React.FC = () => {
             </div>
 
             <p className="font-thai text-3xl sm:text-4xl font-bold text-black select-all py-3">
-              {zoomed.zh}
+              {zoomed.th}
             </p>
-            <p className="text-sm font-medium text-black/75">{zoomed.pinyin}</p>
+            <p className="text-sm font-medium text-black/75">{zoomed.pronunciation}</p>
             <p className="text-sm text-black/60 border-t border-black/15 pt-3">
               {zoomed.vi}
             </p>

@@ -25,14 +25,14 @@ export const FxRateView: React.FC<FxRateViewProps> = ({
   onSyncNow,
   onUpdateRate,
 }) => {
-  const [rateInput, setRateInput] = useState(String(settings.fxCnyVnd));
+  const [rateInput, setRateInput] = useState(String(settings.fxThbVnd));
   const [savedNotice, setSavedNotice] = useState(false);
   const [calcCny, setCalcCny] = useState('100');
   const [countdownSec, setCountdownSec] = useState(30);
 
   useEffect(() => {
-    setRateInput(String(settings.fxCnyVnd));
-  }, [settings.fxCnyVnd]);
+    setRateInput(String(settings.fxThbVnd));
+  }, [settings.fxThbVnd]);
 
   useEffect(() => {
     if (!fxAutoSync) return;
@@ -61,7 +61,7 @@ export const FxRateView: React.FC<FxRateViewProps> = ({
   };
 
   const cnyNum = Number(calcCny) || 0;
-  const activeRate = Number(rateInput) > 0 ? Number(rateInput) : settings.fxCnyVnd;
+  const activeRate = Number(rateInput) > 0 ? Number(rateInput) : settings.fxThbVnd;
 
   return (
     <div className="space-y-4">
@@ -72,7 +72,7 @@ export const FxRateView: React.FC<FxRateViewProps> = ({
               {fxAutoSync ? `Tỷ giá realtime · ${fxSource}` : 'Tỷ giá thủ công (offline)'}
             </p>
             <h2 className="font-serif-display text-2xl font-bold text-[#F8FAFC] mt-0.5">
-              1 THB = <span className="tabular-nums">{formatVND(settings.fxCnyVnd)}</span>
+              1 THB = <span className="tabular-nums">{formatVND(settings.fxThbVnd)}</span>
             </h2>
             <p className="text-xs text-[#94A3B8] mt-1 tabular-nums">
               Cập nhật lúc {formatDateTimeFullVN(settings.fxUpdatedAt)}

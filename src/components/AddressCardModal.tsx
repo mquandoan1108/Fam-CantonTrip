@@ -4,9 +4,9 @@ import { ThaiKanokCard } from './BangkokMotifs';
 
 export interface AddressCardData {
   name: string;
-  nameZh: string;
+  nameTh: string;
   address: string;
-  addressZh: string;
+  addressTh: string;
   hours?: string;
   priceNote?: string;
 }
@@ -21,9 +21,9 @@ export const AddressCardModal: React.FC<AddressCardModalProps> = ({ place, onClo
 
   if (!place) return null;
 
-  const textForDriver = [place.nameZh, place.addressZh].filter(Boolean).join(' — ');
+  const textForDriver = [place.nameTh, place.addressTh].filter(Boolean).join(' — ');
   const gmapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-    `${place.name} ${place.addressZh || place.address} Bangkok Thailand`
+    `${place.name} ${place.addressTh || place.address} Bangkok Thailand`
   )}`;
 
   const handleCopy = async () => {
@@ -63,13 +63,13 @@ export const AddressCardModal: React.FC<AddressCardModalProps> = ({ place, onClo
 
         {/* High-contrast white card kept intentionally for outdoor driver glare readability */}
         <div className="rounded-2xl bg-white text-black border border-[#E2E8F0] p-5 space-y-3 text-center">
-          {place.nameZh && (
+          {place.nameTh && (
             <p className="font-thai text-2xl sm:text-3xl font-bold text-black select-all">
-              {place.nameZh}
+              {place.nameTh}
             </p>
           )}
           <p className="font-thai text-xl sm:text-2xl font-semibold text-black select-all">
-            {place.addressZh || 'Chưa có địa chỉ tiếng Thái'}
+            {place.addressTh || 'Chưa có địa chỉ tiếng Thái'}
           </p>
           <p className="text-xs text-black/70 pt-2 border-t border-black/15">
             {place.address}

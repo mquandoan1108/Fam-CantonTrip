@@ -124,13 +124,20 @@ export const ExpensesView: React.FC<ExpensesViewProps> = ({
                           />
                         </div>
                       ) : (
-                        <button
-                          type="button"
-                          onClick={() => startEditPlan(line)}
-                          className="min-h-[40px] px-2 rounded-lg hover:bg-[#1C2B45] text-[#F8FAFC] underline decoration-[#2F415E] underline-offset-4"
-                        >
-                          {formatCompactVND(line.plannedVND)}
-                        </button>
+                        <div className="flex flex-col items-end">
+                          <button
+                            type="button"
+                            onClick={() => startEditPlan(line)}
+                            className="min-h-[36px] px-2 rounded-lg hover:bg-[#1C2B45] text-[#F8FAFC] underline decoration-[#2F415E] underline-offset-4"
+                          >
+                            {formatCompactVND(line.plannedVND)}
+                          </button>
+                          {typeof line.capVND === 'number' && (
+                            <span className="text-[11px] text-[#94A3B8] px-2">
+                              trần {formatCompactVND(line.capVND)}
+                            </span>
+                          )}
+                        </div>
                       )}
                     </td>
                     <td className="py-3 text-right tabular-nums text-[#F8FAFC]">
@@ -206,7 +213,7 @@ export const ExpensesView: React.FC<ExpensesViewProps> = ({
                   <p className="text-sm font-bold tabular-nums text-[#F8FAFC]">
                     {formatCompactVND(exp.amountVND)}
                   </p>
-                  {(exp.currency === 'THB' || exp.currency === 'CNY') && (
+                  {exp.currency === 'THB' && (
                     <p className="text-[11px] text-[#94A3B8] tabular-nums">
                       {formatTHB(exp.amount)} · tỷ giá {formatVND(exp.fxRateUsed)}
                     </p>

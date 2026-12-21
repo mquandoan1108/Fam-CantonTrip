@@ -119,6 +119,7 @@ export default function App() {
     hotelQuotes,
     customPhrases,
     login,
+    loginWithGoogle,
     logout,
     updateSettings,
     updateAzureTranslationSettings,
@@ -182,7 +183,13 @@ export default function App() {
   }
 
   if (!user) {
-    return <AuthScreen onLogin={login} externalError={authError} />;
+    return (
+      <AuthScreen
+        onLogin={login}
+        onGoogleLogin={loginWithGoogle}
+        externalError={authError}
+      />
+    );
   }
 
   const effectiveSettings = settings ?? {
@@ -478,7 +485,7 @@ export default function App() {
                   onSyncNow={() => syncRealtimeFxNow(true)}
                   onUpdateRate={(rate) =>
                     updateSettings(
-                      { fxCnyVnd: rate, fxUpdatedAt: Date.now() },
+                      { fxThbVnd: rate, fxUpdatedAt: Date.now() },
                       `Cập nhật tỷ giá thủ công 1 THB = ${rate.toLocaleString('vi-VN')} ₫`
                     )
                   }
@@ -634,7 +641,7 @@ export default function App() {
             setQuickExpenseOpen(false);
             setEditingExpense(null);
           }}
-          fxCnyVnd={effectiveSettings.fxCnyVnd}
+          fxThbVnd={effectiveSettings.fxThbVnd}
           defaultPaidBy={actor}
           editingExpense={editingExpense}
           onSave={(payload) => {

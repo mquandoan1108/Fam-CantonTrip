@@ -13,7 +13,7 @@ import { ThaiKanokCard } from './BangkokMotifs';
 interface QuickExpenseModalProps {
   open: boolean;
   onClose: () => void;
-  fxCnyVnd: number;
+  fxThbVnd: number;
   defaultPaidBy: ActorId;
   editingExpense?: Expense | null;
   onSave: (data: Omit<Expense, 'id' | 'createdBy' | 'updatedBy' | 'updatedAt'>) => void;
@@ -34,7 +34,7 @@ const CATEGORIES: CategoryKey[] = [
 export const QuickExpenseModal: React.FC<QuickExpenseModalProps> = ({
   open,
   onClose,
-  fxCnyVnd,
+  fxThbVnd,
   defaultPaidBy,
   editingExpense,
   onSave,
@@ -43,7 +43,7 @@ export const QuickExpenseModal: React.FC<QuickExpenseModalProps> = ({
     editingExpense ? String(editingExpense.amount) : ''
   );
   const [currency, setCurrency] = useState<CurrencyCode>(
-    editingExpense ? (editingExpense.currency === 'CNY' ? 'THB' : editingExpense.currency) : 'THB'
+    editingExpense ? editingExpense.currency : 'THB'
   );
   const [category, setCategory] = useState<CategoryKey>(
     editingExpense ? editingExpense.category : 'food'
@@ -58,8 +58,8 @@ export const QuickExpenseModal: React.FC<QuickExpenseModalProps> = ({
   const numericAmount = Number(amountStr.replace(/,/g, '.'));
   const validAmount = Number.isFinite(numericAmount) && numericAmount > 0 ? numericAmount : 0;
   const convertedVND =
-    currency === 'THB' || currency === 'CNY'
-      ? Math.round(validAmount * fxCnyVnd)
+    currency === 'THB'
+      ? Math.round(validAmount * fxThbVnd)
       : Math.round(validAmount);
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -74,7 +74,7 @@ export const QuickExpenseModal: React.FC<QuickExpenseModalProps> = ({
       category,
       amount: validAmount,
       currency,
-      fxRateUsed: fxCnyVnd,
+      fxRateUsed: fxThbVnd,
       amountVND: Math.max(1, convertedVND),
       paidBy: editingExpense ? editingExpense.paidBy : defaultPaidBy,
       date: date || getTodayISO(),
@@ -97,7 +97,7 @@ export const QuickExpenseModal: React.FC<QuickExpenseModalProps> = ({
               {editingExpense ? 'Cập nhật chi tiêu' : 'Thêm nhanh chi phí'}
             </h2>
             <p className="text-xs text-[#94A3B8] tabular-nums">
-              Tỷ giá quy đổi: 1 THB = {formatVND(fxCnyVnd)}
+              Tỷ giá quy đổi: 1 THB = {formatVND(fxThbVnd)}
             </p>
           </div>
           <button

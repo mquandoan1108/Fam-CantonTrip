@@ -38,27 +38,27 @@ export const DEFAULT_TRANSLATE_PROVIDERS: TranslateProviderTemplate[] = [
     name: 'Google Translate',
     urlTemplate: 'https://translate.google.com/?sl={sl}&tl={tl}&text={text}&op=translate',
     mode: 'prefill',
-    zhCode: 'zh-CN',
+    thCode: 'th',
   },
   {
     id: 'tr_bing',
     name: 'Microsoft Bing Translator',
     urlTemplate: 'https://www.bing.com/translator?from={sl}&to={tl}&text={text}',
     mode: 'prefill',
-    zhCode: 'zh-Hans',
+    thCode: 'th',
   },
 ];
 
-const STARS_STORAGE_KEY = 'bangkok2027_phrase_stars';
-const TRANSLATE_PROVIDERS_STORAGE_KEY = 'bangkok2027_translate_providers';
-const MYMEMORY_EMAIL_STORAGE_KEY = 'bangkok2027_mymemory_email';
+const STARS_STORAGE_KEY = 'bangkok2027_v2_phrase_stars';
+const TRANSLATE_PROVIDERS_STORAGE_KEY = 'bangkok2027_v2_translate_providers';
+const MYMEMORY_EMAIL_STORAGE_KEY = 'bangkok2027_v2_mymemory_email';
 
 interface StaticPhraseRecord {
   id: string;
   category: CommCategoryKey;
   vi: string;
-  zh: string;
-  pinyin: string;
+  th: string;
+  pronunciation: string;
 }
 
 const STATIC_BANK = phrasesBankRaw as StaticPhraseRecord[];
@@ -72,24 +72,24 @@ export function normalizeSearchText(input: string): string {
     .trim();
 }
 
-function normalizeZhKey(zh: string): string {
-  return (zh || '')
-    .replace(/[\s。！？，、.,!?/()（）]/g, '')
+function normalizeThKey(th: string): string {
+  return (th || '')
+    .replace(/[\s.,!?/()]/g, '')
     .trim();
 }
 
 export function mergePhraseSources(customPhrases: UserPhrase[]): MergedPhraseItem[] {
-  const seenZh = new Set<string>();
+  const seenTh = new Set<string>();
   const seenVi = new Set<string>();
   const merged: MergedPhraseItem[] = [];
 
   const pushUnique = (item: MergedPhraseItem) => {
-    const zhKey = normalizeZhKey(item.zh);
+    const thKey = normalizeThKey(item.th);
     const viKey = normalizeSearchText(item.vi).replace(/[?.!,]/g, '');
-    if ((zhKey && seenZh.has(zhKey)) || (viKey && seenVi.has(viKey))) {
+    if ((thKey && seenTh.has(thKey)) || (viKey && seenVi.has(viKey))) {
       return;
     }
-    if (zhKey) seenZh.add(zhKey);
+    if (thKey) seenTh.add(thKey);
     if (viKey) seenVi.add(viKey);
     merged.push(item);
   };
@@ -99,8 +99,8 @@ export function mergePhraseSources(customPhrases: UserPhrase[]): MergedPhraseIte
     pushUnique({
       id: `custom_${cp.id}`,
       vi: cp.vi,
-      zh: cp.zh,
-      pinyin: cp.pinyin,
+      th: cp.th,
+      pronunciation: cp.pronunciation,
       category: cp.category,
       source: 'custom',
       machine: Boolean(cp.machine),
@@ -108,25 +108,25 @@ export function mergePhraseSources(customPhrases: UserPhrase[]): MergedPhraseIte
     });
   }
 
-  // 2. Bundled 120+ static JSON phrasebook (always available 100% offline)
+  // 2. Bundled static Thai JSON phrasebook (always available 100% offline)
   for (const sp of STATIC_BANK) {
     pushUnique({
       id: sp.id,
       vi: sp.vi,
-      zh: sp.zh,
-      pinyin: sp.pinyin,
+      th: sp.th,
+      pronunciation: sp.pronunciation,
       category: sp.category,
       source: 'bank',
     });
   }
 
-  // 3. Existing PHRASES_DATA from module "Cụm từ hữu ích" (merge non-duplicates)
+  // 3. PHRASES_DATA from module "Cụm từ hữu ích" (merge non-duplicates)
   for (const lp of PHRASES_DATA) {
     pushUnique({
-      id: `legacy_${lp.id}`,
+      id: `base_${lp.id}`,
       vi: lp.vi,
-      zh: lp.zh,
-      pinyin: lp.pinyin,
+      th: lp.th,
+      pronunciation: lp.pronunciation,
       category: lp.category as CommCategoryKey,
       source: 'legacy',
     });
@@ -187,7 +187,7 @@ export function sanitizeTranslateProviders(
     name: (p.name || 'Công cụ dịch').trim().slice(0, 80) || 'Công cụ dịch',
     urlTemplate: (p.urlTemplate || '').trim().slice(0, 400),
     mode: p.mode === 'manual' ? 'manual' : 'prefill',
-    zhCode: p.zhCode === 'zh-Hans' ? 'zh-Hans' : 'zh-CN',
+    thCode: 'th',
   }));
 }
 
@@ -215,27 +215,27 @@ export function saveTranslateProviders(list: TranslateProviderTemplate[]): Trans
 export function buildTranslateProviderUrl(
   provider: TranslateProviderTemplate,
   text: string,
-  direction: 'vi-zh' | 'zh-vi'
+  direction: 'vi-th' | 'th-vi'
 ): string | null {
   if (!provider.urlTemplate || typeof provider.urlTemplate !== 'string') return null;
-  const trimmedText = (text || '').trim().slice(0, 500);
-  const targetCode = 'th';
-  const sl = direction === 'vi-zh' ? 'vi' : targetCode;
-  const tl = direction === 'vi-zh' ? targetCode : 'vi';
+  const targetCode = provider.thCode || 'th';
+  const sl = direction === 'vi-th' ? 'vi' : targetCode;
+  const tl = direction === 'vi-th' ? targetCode : 'vi';
+  const encodedText = encodeURIComponent(text || '');
 
-  let result = provider.urlTemplate.trim();
-  result = result.split('{sl}').join(encodeURIComponent(sl));
-  result = result.split('{tl}').join(encodeURIComponent(tl));
-  result = result.split('{text}').join(encodeURIComponent(trimmedText));
+  const finalUrl = provider.urlTemplate
+    .trim()
+    .split('{sl}')
+    .join(sl)
+    .split('{tl}')
+    .join(tl)
+    .split('{text}')
+    .join(encodedText);
 
-  if (!/^https?:\/\/[^\s]+$/i.test(result)) {
-    return null;
-  }
+  if (!/^https?:\/\/[^\s]+$/i.test(finalUrl)) return null;
   try {
-    const parsed = new URL(result);
-    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-      return null;
-    }
+    const parsed = new URL(finalUrl);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
     return parsed.toString();
   } catch {
     return null;

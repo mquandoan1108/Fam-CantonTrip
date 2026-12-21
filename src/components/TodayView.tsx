@@ -36,9 +36,9 @@ export const TodayView: React.FC<TodayViewProps> = ({
 
   const buildAddressPayload = (stop: ItineraryStop, place?: Place): AddressCardData => ({
     name: place?.name || stop.title,
-    nameZh: place?.nameZh || '',
+    nameTh: place?.nameTh || '',
     address: place?.address || 'Bangkok, Thái Lan',
-    addressZh: place?.addressZh || '',
+    addressTh: place?.addressTh || '',
     hours: stop.hours || place?.hours,
     priceNote: stop.priceNote || place?.priceNote,
   });
@@ -96,7 +96,7 @@ export const TodayView: React.FC<TodayViewProps> = ({
             const linkedPlace = stop.placeId ? placeMap.get(stop.placeId) : undefined;
             const payload = buildAddressPayload(stop, linkedPlace);
             const gmapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-              `${payload.name} ${payload.addressZh || payload.address} Bangkok Thailand`
+              `${payload.name} ${payload.addressTh || payload.address} Bangkok Thailand`
             )}`;
 
             return (

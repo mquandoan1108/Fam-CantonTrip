@@ -1,6 +1,6 @@
 {
-  "name": "Canton Trip 2027",
-  "description": "Kế hoạch chuyến đi Quảng Châu 5 ngày 4 đêm và theo dõi chi tiêu offline-first cho Quân và Vy.",
+  "name": "Bangkok Trip 2027",
+  "description": "Kế hoạch chuyến đi Bangkok 3 ngày 2 đêm (23/4 – 25/4/2027) và theo dõi chi tiêu offline-first cho Quân và Vy.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

@@ -122,10 +122,10 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           <div className="flex items-start justify-between gap-3">
             <div className="space-y-1">
               <p className="text-xs font-semibold text-[#D4A437]">
-                Phát hiện dữ liệu Quảng Châu cũ trong Firestore
+                Đồng bộ dữ liệu chuyến Bangkok 3N2Đ
               </p>
               <p className="text-xs text-[#CBD5E1] leading-relaxed">
-                Nhấn nút bên dưới để ghi đè toàn bộ lịch trình, địa điểm, ngân sách (mục tiêu 25 tr / trần 30 tr), tỷ giá THB (800 ₫), Eleven Hotel và checklist sang kế hoạch <strong className="text-[#F8FAFC]">Bangkok 21/4 – 25/4/2027</strong>.
+                Nhấn nút bên dưới để ghi đè toàn bộ lịch trình, địa điểm, ngân sách (mục tiêu 25 tr / trần 30 tr), tỷ giá THB (800 ₫), Eleven Hotel và checklist sang kế hoạch <strong className="text-[#F8FAFC]">Bangkok 23/4 – 25/4/2027</strong>.
               </p>
             </div>
           </div>
@@ -161,7 +161,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             }}
             className="min-h-[44px] px-4 rounded-xl bg-[#D4A437] hover:bg-[#E5BC5E] disabled:opacity-60 text-[#0B1220] text-xs font-semibold transition"
           >
-            {migratingBangkok ? 'Đang cập nhật dữ liệu Bangkok...' : 'Cập nhật dữ liệu Bangkok (21–25/4/2027)'}
+            {migratingBangkok ? 'Đang cập nhật dữ liệu Bangkok...' : 'Cập nhật dữ liệu Bangkok (23–25/4/2027)'}
           </button>
         </ThaiKanokCard>
       )}
@@ -309,7 +309,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
               <div className="space-y-1">
                 <p className="text-xs text-[#2BA68A] font-semibold">Đang trong chuyến đi</p>
                 <p className="font-serif-display text-2xl font-bold text-[#F8FAFC]">
-                  Ngày {tripDay} / 5 tại Bangkok
+                  Ngày {tripDay} / 3 tại Bangkok
                 </p>
               </div>
             ) : daysUntil > 0 ? (

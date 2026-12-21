@@ -116,8 +116,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
-    const target = Math.max(1_000_000, Number(budgetTarget) || 43_000_000);
-    const cap = Math.max(target, Number(budgetCap) || 45_000_000);
+    const target = Math.max(1_000_000, Number(budgetTarget) || 25_000_000);
+    const cap = Math.max(target, Number(budgetCap) || 30_000_000);
     onUpdateSettings(
       {
         startDate,
@@ -196,7 +196,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           name: 'Công cụ dịch mới',
           urlTemplate: 'https://',
           mode: 'prefill',
-          zhCode: 'zh-CN',
+          thCode: 'th',
         },
       ];
     });
@@ -243,7 +243,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         <form onSubmit={handleSave} className="space-y-3">
           <div>
             <label htmlFor="set-start" className="block text-xs text-[#94A3B8] mb-1">
-              Ngày khởi hành (Ngày 1 của lịch trình 5 ngày 4 đêm)
+              Ngày khởi hành (Ngày 1 của lịch trình 3 ngày 2 đêm)
             </label>
             <input
               id="set-start"
@@ -258,7 +258,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label htmlFor="set-target" className="block text-xs text-[#94A3B8] mb-1">
-                Ngân sách mục tiêu (mặc định {formatCompactVND(43_000_000)})
+                Ngân sách mục tiêu (mặc định {formatCompactVND(25_000_000)})
               </label>
               <input
                 id="set-target"
@@ -272,7 +272,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             </div>
             <div>
               <label htmlFor="set-cap" className="block text-xs text-[#94A3B8] mb-1">
-                Trần cứng cảnh báo đỏ (mặc định {formatCompactVND(45_000_000)})
+                Trần cứng cảnh báo đỏ (mặc định {formatCompactVND(30_000_000)})
               </label>
               <input
                 id="set-cap"
@@ -526,16 +526,15 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   <option value="manual">Trang chủ + dán tay</option>
                 </select>
                 <select
-                  value={p.zhCode || 'zh-CN'}
+                  value={p.thCode || 'th'}
                   onChange={(e) =>
                     updateTranslateItem(idx, {
-                      zhCode: e.target.value === 'zh-Hans' ? 'zh-Hans' : 'zh-CN',
+                      thCode: 'th',
                     })
                   }
                   className="min-h-[38px] rounded-lg bg-[#162238] border border-[#24324A] px-2 text-xs text-[#F8FAFC]"
                 >
-                  <option value="zh-CN">zh-CN</option>
-                  <option value="zh-Hans">zh-Hans</option>
+                  <option value="th">th</option>
                 </select>
                 <button
                   type="button"
@@ -712,10 +711,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         <ThaiKanokCard className="p-5 space-y-3">
           <div>
             <h3 className="font-serif-display text-lg font-bold text-[#F8FAFC]">
-              Dữ liệu chuyến đi Bangkok (21–25/4/2027)
+              Dữ liệu chuyến đi Bangkok (23–25/4/2027)
             </h3>
             <p className="text-xs text-[#94A3B8] mt-0.5 leading-relaxed">
-              Ghi đè lịch trình 5 ngày, 11 địa điểm tiếng Thái, bảng ngân sách 25 tr / trần 30 tr, tỷ giá mặc định 1 THB = 800 ₫, Eleven Hotel và 12 mục checklist theo file kế hoạch Bangkok.
+              Ghi đè lịch trình 3 ngày 2 đêm, địa điểm tiếng Thái, 10 dòng ngân sách (mục tiêu 25 tr / trần 30 tr), tỷ giá mặc định 1 THB ≈ 800 ₫, Eleven Hotel và 11 mục checklist theo kế hoạch Bangkok.
             </p>
           </div>
           <div className="flex flex-wrap gap-4 text-xs text-[#CBD5E1]">

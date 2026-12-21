@@ -32,10 +32,6 @@ export function formatTHB(value: number): string {
   return `${new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 }).format(rounded)} ฿`;
 }
 
-export function formatCNY(value: number): string {
-  return formatTHB(value);
-}
-
 export function formatDateVN(isoDate: string): string {
   if (!isoDate) return 'Chưa có';
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate.trim());
@@ -85,14 +81,14 @@ export function addDaysISO(isoDate: string, days: number): string {
   return `${yyyy}-${mm}-${dd}`;
 }
 
-export function getTripDayNumber(startDate: string): number | null {
+export function getTripDayNumber(startDate: string, durationNights = 2): number | null {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(startDate);
   if (!match) return null;
   const start = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
   const now = new Date();
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const diffDays = Math.round((today.getTime() - start.getTime()) / (1000 * 60 * 60 * 24));
-  if (diffDays >= 0 && diffDays <= 4) {
+  if (diffDays >= 0 && diffDays <= durationNights) {
     return diffDays + 1;
   }
   return null;

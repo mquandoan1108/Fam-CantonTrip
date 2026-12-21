@@ -2,30 +2,34 @@
   "entities": {
     "TripSettings": {
       "title": "TripSettings",
-      "description": "Global configuration for Canton Trip 2027 including start date, manual exchange rate, and budget limits.",
+      "description": "Global configuration for Bangkok Trip 2027 including start date, duration, exchange rate (THB to VND), and budget limits.",
       "type": "object",
       "properties": {
         "startDate": {
           "type": "string",
           "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
           "maxLength": 10,
-          "description": "ISO date YYYY-MM-DD for Day 1 of the trip."
+          "description": "ISO date YYYY-MM-DD for Day 1 of the trip (default 2027-04-23)."
         },
-        "fxCnyVnd": {
+        "durationNights": {
           "type": "number",
-          "description": "Exchange rate from 1 THB (legacy field name fxCnyVnd) to VND (default 800)."
+          "description": "Number of hotel nights (default 2 for 3 days 2 nights)."
+        },
+        "fxThbVnd": {
+          "type": "number",
+          "description": "Exchange rate from 1 THB to VND (default 800)."
         },
         "fxUpdatedAt": {
           "type": "number",
-          "description": "Epoch milliseconds when exchange rate was last manually updated."
+          "description": "Epoch milliseconds when exchange rate was last updated."
         },
         "budgetTarget": {
           "type": "number",
-          "description": "Target budget in VND (43,000,000)."
+          "description": "Target budget in VND (25,000,000)."
         },
         "budgetCap": {
           "type": "number",
-          "description": "Hard budget cap in VND (45,000,000)."
+          "description": "Hard budget cap in VND (30,000,000)."
         },
         "flightProviders": {
           "type": "array",
@@ -47,7 +51,7 @@
         "azureRegion": {
           "type": "string",
           "maxLength": 60,
-          "description": "Optional Azure Translator resource region (e.g. eastasia)."
+          "description": "Optional Azure Translator resource region."
         },
         "createdBy": {
           "type": "string",
@@ -64,11 +68,11 @@
           "format": "date-time"
         }
       },
-      "required": ["startDate", "fxCnyVnd", "fxUpdatedAt", "budgetTarget", "budgetCap", "createdBy", "updatedBy", "updatedAt"]
+      "required": ["startDate", "fxThbVnd", "fxUpdatedAt", "budgetTarget", "budgetCap", "createdBy", "updatedBy", "updatedAt"]
     },
     "SeedMeta": {
       "title": "SeedMeta",
-      "description": "Sentinel document ensuring initial seed data is written once only.",
+      "description": "Sentinel document ensuring initial Bangkok seed data is written once only.",
       "type": "object",
       "properties": {
         "seeded": { "type": "boolean" },
@@ -81,7 +85,7 @@
     },
     "BudgetLine": {
       "title": "BudgetLine",
-      "description": "Planned budget category line item in VND.",
+      "description": "Planned budget category line item in VND with optional cap.",
       "type": "object",
       "properties": {
         "categoryKey": {
@@ -91,6 +95,7 @@
         },
         "label": { "type": "string", "maxLength": 80 },
         "plannedVND": { "type": "number" },
+        "capVND": { "type": "number" },
         "order": { "type": "number" },
         "createdBy": { "type": "string", "enum": ["quan", "vy"], "maxLength": 10 },
         "updatedBy": { "type": "string", "enum": ["quan", "vy"], "maxLength": 10 },
@@ -100,7 +105,7 @@
     },
     "Expense": {
       "title": "Expense",
-      "description": "Trip expense recorded in CNY or VND with frozen VND conversion at entry time.",
+      "description": "Trip expense recorded in THB or VND with frozen VND conversion at entry time.",
       "type": "object",
       "properties": {
         "title": { "type": "string", "maxLength": 120 },
@@ -110,7 +115,7 @@
           "maxLength": 30
         },
         "amount": { "type": "number" },
-        "currency": { "type": "string", "enum": ["THB", "VND", "CNY"], "maxLength": 5 },
+        "currency": { "type": "string", "enum": ["THB", "VND"], "maxLength": 5 },
         "fxRateUsed": { "type": "number" },
         "amountVND": { "type": "number" },
         "paidBy": { "type": "string", "enum": ["quan", "vy"], "maxLength": 10 },
@@ -124,7 +129,7 @@
     },
     "ItineraryDay": {
       "title": "ItineraryDay",
-      "description": "One of the 5 itinerary days containing ordered stops.",
+      "description": "One of the Bangkok itinerary days (default 3 days) containing ordered stops.",
       "type": "object",
       "properties": {
         "dayNumber": { "type": "number" },
@@ -139,7 +144,7 @@
     },
     "Booking": {
       "title": "Booking",
-      "description": "Reservation record for flights, hotel, visa, tickets without sensitive IDs or photos.",
+      "description": "Reservation record for flights, hotel, entry/TDAC, and tickets without sensitive IDs or photos.",
       "type": "object",
       "properties": {
         "type": { "type": "string", "enum": ["flight", "hotel", "ticket", "visa", "other"], "maxLength": 20 },
@@ -159,13 +164,13 @@
     },
     "Place": {
       "title": "Place",
-      "description": "Curated restaurant, sight, or hotel reference with Chinese address and verification flag.",
+      "description": "Curated Bangkok restaurant, sight, or hotel reference with Thai name/address and verification flag.",
       "type": "object",
       "properties": {
         "name": { "type": "string", "maxLength": 120 },
-        "nameZh": { "type": "string", "maxLength": 120 },
+        "nameTh": { "type": "string", "maxLength": 120 },
         "address": { "type": "string", "maxLength": 200 },
-        "addressZh": { "type": "string", "maxLength": 200 },
+        "addressTh": { "type": "string", "maxLength": 200 },
         "category": { "type": "string", "enum": ["eat", "sight", "hotel"], "maxLength": 20 },
         "priceNote": { "type": "string", "maxLength": 120 },
         "hours": { "type": "string", "maxLength": 120 },
@@ -177,11 +182,11 @@
         "updatedBy": { "type": "string", "enum": ["quan", "vy"], "maxLength": 10 },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["name", "nameZh", "address", "addressZh", "category", "priceNote", "hours", "rating", "source", "verified", "done", "createdBy", "updatedBy", "updatedAt"]
+      "required": ["name", "nameTh", "address", "addressTh", "category", "priceNote", "hours", "rating", "source", "verified", "done", "createdBy", "updatedBy", "updatedAt"]
     },
     "ChecklistItem": {
       "title": "ChecklistItem",
-      "description": "Pre-trip preparation task.",
+      "description": "Pre-trip preparation task for Bangkok.",
       "type": "object",
       "properties": {
         "title": { "type": "string", "maxLength": 160 },
@@ -197,7 +202,7 @@
     },
     "TripNote": {
       "title": "TripNote",
-      "description": "Shared travel note between Quan and Vy.",
+      "description": "Shared Bangkok travel note (entry rules, payment schedule, tips, items needing verification).",
       "type": "object",
       "properties": {
         "title": { "type": "string", "maxLength": 120 },
@@ -227,7 +232,7 @@
     },
     "FlightQuote": {
       "title": "FlightQuote",
-      "description": "Manually recorded flight price quote for 2 adults (SGN <-> CAN) with price history and night-flight metadata.",
+      "description": "Manually recorded flight price quote for 2 adults (SGN <-> BKK/DMK) with price history.",
       "type": "object",
       "properties": {
         "from": { "type": "string", "maxLength": 10 },
@@ -284,13 +289,13 @@
     },
     "HotelQuote": {
       "title": "HotelQuote",
-      "description": "Shortlisted hotel quote in Bangkok with THB/night pricing (stored in legacy pricePerNightCNY field) and price history.",
+      "description": "Shortlisted hotel quote in Bangkok with THB/night pricing and price history.",
       "type": "object",
       "properties": {
         "name": { "type": "string", "maxLength": 120 },
         "area": { "type": "string", "maxLength": 120 },
         "distanceKm": { "type": "number" },
-        "pricePerNightCNY": { "type": "number", "description": "Price per night in THB (0 means unknown/not yet entered)." },
+        "pricePerNightTHB": { "type": "number", "description": "Price per night in THB (0 means unknown/not yet entered)." },
         "nights": { "type": "number" },
         "rating": { "type": "string", "maxLength": 40 },
         "ratingSource": { "type": "string", "maxLength": 80 },
@@ -312,7 +317,7 @@
         "name",
         "area",
         "distanceKm",
-        "pricePerNightCNY",
+        "pricePerNightTHB",
         "nights",
         "rating",
         "ratingSource",
@@ -333,12 +338,12 @@
     },
     "UserPhrase": {
       "title": "UserPhrase",
-      "description": "Custom user-added Mandarin communication phrase stored under phrases collection.",
+      "description": "Custom user-added Thai communication phrase stored under phrases collection.",
       "type": "object",
       "properties": {
         "vi": { "type": "string", "maxLength": 160 },
-        "zh": { "type": "string", "maxLength": 200 },
-        "pinyin": { "type": "string", "maxLength": 240 },
+        "th": { "type": "string", "maxLength": 200 },
+        "pronunciation": { "type": "string", "maxLength": 240 },
         "category": {
           "type": "string",
           "enum": ["greetings", "dining", "shopping", "taxi", "hotel", "payment", "emergency", "directions"],
@@ -352,37 +357,37 @@
         "updatedBy": { "type": "string", "enum": ["quan", "vy"], "maxLength": 10 },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["vi", "zh", "pinyin", "category", "createdBy", "updatedBy", "updatedAt"]
+      "required": ["vi", "th", "pronunciation", "category", "createdBy", "updatedBy", "updatedAt"]
     }
   },
   "firestore": {
     "/trips/{tripId}/settings/{settingId}": {
       "schema": { "$ref": "#/entities/TripSettings" },
-      "description": "Single settings document (main) for trips/gz2027."
+      "description": "Single settings document (main) for trips/bangkok2027."
     },
     "/trips/{tripId}/meta/{metaId}": {
       "schema": { "$ref": "#/entities/SeedMeta" },
-      "description": "Seed sentinel documents (seed, seedLookup) for trips/gz2027."
+      "description": "Seed sentinel documents (seed, seedLookup) for trips/bangkok2027."
     },
     "/trips/{tripId}/budgetLines/{budgetId}": {
       "schema": { "$ref": "#/entities/BudgetLine" },
-      "description": "Planned budget category lines."
+      "description": "Planned budget category lines (target and optional cap)."
     },
     "/trips/{tripId}/expenses/{expenseId}": {
       "schema": { "$ref": "#/entities/Expense" },
-      "description": "Actual trip expenses with CNY/VND support."
+      "description": "Actual trip expenses with THB/VND support."
     },
     "/trips/{tripId}/itineraryDays/{dayId}": {
       "schema": { "$ref": "#/entities/ItineraryDay" },
-      "description": "Five itinerary day documents with bounded stops array."
+      "description": "Bangkok itinerary day documents (default 3 days) with bounded stops array."
     },
     "/trips/{tripId}/bookings/{bookingId}": {
       "schema": { "$ref": "#/entities/Booking" },
-      "description": "Bookings for flights, hotel, and visa."
+      "description": "Bookings for flights, hotel, and entry/TDAC."
     },
     "/trips/{tripId}/places/{placeId}": {
       "schema": { "$ref": "#/entities/Place" },
-      "description": "Curated Guangzhou restaurants, sights, and hotels."
+      "description": "Curated Bangkok restaurants, sights, and hotels with Thai names/addresses."
     },
     "/trips/{tripId}/checklist/{itemId}": {
       "schema": { "$ref": "#/entities/ChecklistItem" },
@@ -390,7 +395,7 @@
     },
     "/trips/{tripId}/notes/{noteId}": {
       "schema": { "$ref": "#/entities/TripNote" },
-      "description": "Shared quick notes for the trip."
+      "description": "Shared quick notes for the Bangkok trip."
     },
     "/trips/{tripId}/activityLog/{logId}": {
       "schema": { "$ref": "#/entities/ActivityLog" },
@@ -398,15 +403,15 @@
     },
     "/trips/{tripId}/flightQuotes/{quoteId}": {
       "schema": { "$ref": "#/entities/FlightQuote" },
-      "description": "Recorded flight quotes for SGN-CAN with price history."
+      "description": "Recorded flight quotes for SGN-BKK/DMK with price history."
     },
     "/trips/{tripId}/hotelQuotes/{quoteId}": {
       "schema": { "$ref": "#/entities/HotelQuote" },
-      "description": "Shortlisted Guangzhou hotel quotes with CNY/night pricing and history."
+      "description": "Shortlisted Bangkok hotel quotes with THB/night pricing and history."
     },
     "/trips/{tripId}/phrases/{phraseId}": {
       "schema": { "$ref": "#/entities/UserPhrase" },
-      "description": "Custom user-added phrases merged with static offline phrasebook."
+      "description": "Custom user-added Thai phrases merged with static offline phrasebook."
     }
   }
 }

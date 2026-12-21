@@ -213,9 +213,9 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
                             onClick={() =>
                               onOpenAddressCard({
                                 name: linkedPlace.name,
-                                nameZh: linkedPlace.nameZh,
+                                nameTh: linkedPlace.nameTh,
                                 address: linkedPlace.address,
-                                addressZh: linkedPlace.addressZh,
+                                addressTh: linkedPlace.addressTh,
                                 hours: stop.hours || linkedPlace.hours,
                                 priceNote: stop.priceNote || linkedPlace.priceNote,
                               })

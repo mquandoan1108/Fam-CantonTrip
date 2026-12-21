@@ -84,7 +84,7 @@ export const HotelLookupView: React.FC<HotelLookupViewProps> = ({
   const [city, setCity] = useState('Bangkok');
   const [checkin, setCheckin] = useState(settings.startDate || '');
   const [checkout, setCheckout] = useState(
-    settings.startDate ? addDaysISO(settings.startDate, 4) : ''
+    settings.startDate ? addDaysISO(settings.startDate, settings.durationNights ?? 2) : ''
   );
   const [adults, setAdults] = useState(2);
   const [quickStartInput, setQuickStartInput] = useState(settings.startDate || '');
@@ -104,7 +104,7 @@ export const HotelLookupView: React.FC<HotelLookupViewProps> = ({
   const [name, setName] = useState('');
   const [area, setArea] = useState('');
   const [distanceKm, setDistanceKm] = useState('0.5');
-  const [pricePerNightCNY, setPricePerNightCNY] = useState('');
+  const [pricePerNightTHB, setPricePerNightTHB] = useState('');
   const [nights, setNights] = useState('4');
   const [rating, setRating] = useState('');
   const [ratingSource, setRatingSource] = useState('Trip.com');
@@ -122,7 +122,7 @@ export const HotelLookupView: React.FC<HotelLookupViewProps> = ({
 
   const hotelBudgetLine = budgetLines.find((b) => b.categoryKey === 'hotel');
   const hotelBudgetVND = hotelBudgetLine?.plannedVND ?? 5_800_000;
-  const fxRate = settings.fxCnyVnd || 3600;
+  const fxRate = settings.fxThbVnd || 3600;
   const computedNights = diffDays(checkin, checkout);
 
   const hasValidDates =
@@ -193,7 +193,7 @@ export const HotelLookupView: React.FC<HotelLookupViewProps> = ({
     setName('');
     setArea('');
     setDistanceKm('0.5');
-    setPricePerNightCNY('');
+    setPricePerNightTHB('');
     setNights(String(computedNights));
     setRating('');
     setRatingSource('Trip.com');
@@ -212,7 +212,7 @@ export const HotelLookupView: React.FC<HotelLookupViewProps> = ({
     setName(h.name);
     setArea(h.area);
     setDistanceKm(String(h.distanceKm ?? 0));
-    setPricePerNightCNY(h.pricePerNightCNY > 0 ? String(h.pricePerNightCNY) : '');
+    setPricePerNightTHB(h.pricePerNightTHB > 0 ? String(h.pricePerNightTHB) : '');
     setNights(String(h.nights || computedNights));
     setRating(h.rating);
     setRatingSource(h.ratingSource);
@@ -228,14 +228,14 @@ export const HotelLookupView: React.FC<HotelLookupViewProps> = ({
   const handleSaveHotel = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
-    const cny = Math.max(0, Number(pricePerNightCNY) || 0);
+    const cny = Math.max(0, Number(pricePerNightTHB) || 0);
     const numNights = Math.max(1, Math.min(30, Math.round(Number(nights) || computedNights)));
 
     const payload = {
       name: name.trim(),
       area: area.trim(),
       distanceKm: Math.max(0, Number(distanceKm) || 0),
-      pricePerNightCNY: cny,
+      pricePerNightTHB: cny,
       nights: numNights,
       rating: rating.trim(),
       ratingSource: ratingSource.trim() || 'Tự nhập',
@@ -254,7 +254,7 @@ export const HotelLookupView: React.FC<HotelLookupViewProps> = ({
         editing,
         payload,
         fxRate,
-        appendPriceMode || (cny > 0 && cny !== editing.pricePerNightCNY)
+        appendPriceMode || (cny > 0 && cny !== editing.pricePerNightTHB)
       );
     } else {
       onAddHotel(payload, fxRate);
@@ -263,7 +263,7 @@ export const HotelLookupView: React.FC<HotelLookupViewProps> = ({
   };
 
   const previewModalTotalVND = calcHotelTotalVND(
-    Number(pricePerNightCNY) || 0,
+    Number(pricePerNightTHB) || 0,
     Number(nights) || computedNights,
     fxRate
   );
@@ -327,7 +327,7 @@ export const HotelLookupView: React.FC<HotelLookupViewProps> = ({
                   if (/^\d{4}-\d{2}-\d{2}$/.test(quickStartInput)) {
                     onUpdateStartDate(quickStartInput);
                     setCheckin(quickStartInput);
-                    setCheckout(addDaysISO(quickStartInput, 4));
+                    setCheckout(addDaysISO(quickStartInput, settings.durationNights ?? 2));
                   }
                 }}
                 className="min-h-[40px] px-3 rounded-lg bg-[#D4A437] text-[#0B1220] text-xs font-semibold"
@@ -365,7 +365,7 @@ export const HotelLookupView: React.FC<HotelLookupViewProps> = ({
                 const v = e.target.value;
                 setCheckin(v);
                 if (/^\d{4}-\d{2}-\d{2}$/.test(v)) {
-                  setCheckout(addDaysISO(v, 4));
+                  setCheckout(addDaysISO(v, settings.durationNights ?? 2));
                 }
               }}
               className="w-full min-h-[44px] rounded-xl bg-[#162238] border border-[#24324A] px-2.5 text-xs sm:text-sm tabular-nums text-[#F8FAFC] focus:outline-none focus:border-[#D4A437]"
@@ -537,7 +537,7 @@ export const HotelLookupView: React.FC<HotelLookupViewProps> = ({
                   <td className="py-2.5 pr-3 text-[#94A3B8]">Giá / đêm (THB)</td>
                   {comparedHotels.map((h) => (
                     <td key={h.id} className="py-2.5 px-2 tabular-nums font-semibold text-[#F8FAFC]">
-                      {h.pricePerNightCNY > 0 ? formatTHB(h.pricePerNightCNY) : 'Chưa nhập'}
+                      {h.pricePerNightTHB > 0 ? formatTHB(h.pricePerNightTHB) : 'Chưa nhập'}
                     </td>
                   ))}
                 </tr>
@@ -578,7 +578,7 @@ export const HotelLookupView: React.FC<HotelLookupViewProps> = ({
                 <tr>
                   <td className="py-2.5 pr-3 text-[#94A3B8]">Tổng VND ({fxRate.toLocaleString('vi-VN')} ₫/฿)</td>
                   {comparedHotels.map((h) => {
-                    const tot = calcHotelTotalVND(h.pricePerNightCNY, h.nights, fxRate);
+                    const tot = calcHotelTotalVND(h.pricePerNightTHB, h.nights, fxRate);
                     return (
                       <td key={h.id} className="py-2.5 px-2 tabular-nums font-bold text-[#F8FAFC]">
                         {tot > 0 ? formatVND(tot) : 'Chưa nhập giá'}
@@ -587,9 +587,9 @@ export const HotelLookupView: React.FC<HotelLookupViewProps> = ({
                   })}
                 </tr>
                 <tr>
-                  <td className="py-2.5 pr-3 text-[#94A3B8]">So với 5,8 tr</td>
+                  <td className="py-2.5 pr-3 text-[#94A3B8]">So với 3,2 tr</td>
                   {comparedHotels.map((h) => {
-                    const tot = calcHotelTotalVND(h.pricePerNightCNY, h.nights, fxRate);
+                    const tot = calcHotelTotalVND(h.pricePerNightTHB, h.nights, fxRate);
                     if (tot <= 0) {
                       return (
                         <td key={h.id} className="py-2.5 px-2 text-[#94A3B8]">
@@ -597,7 +597,7 @@ export const HotelLookupView: React.FC<HotelLookupViewProps> = ({
                         </td>
                       );
                     }
-                    const diff = tot - 5_800_000;
+                    const diff = tot - 3_200_000;
                     return (
                       <td
                         key={h.id}
@@ -648,13 +648,13 @@ export const HotelLookupView: React.FC<HotelLookupViewProps> = ({
         ) : (
           <div className="space-y-3">
             {hotelQuotes.map((h) => {
-              const totalVND = calcHotelTotalVND(h.pricePerNightCNY, h.nights, fxRate);
+              const totalVND = calcHotelTotalVND(h.pricePerNightTHB, h.nights, fxRate);
               const budgetDiff = totalVND - hotelBudgetVND;
               const isCompared = compareIds.includes(h.id);
               const showHist = expandedHistoryId === h.id;
               const validLink = buildProviderUrl(h.link, {});
               const historyPoints = (h.priceHistory || []).map((pt) => ({
-                value: pt.pricePerNightCNY,
+                value: pt.pricePerNightTHB,
                 timestamp: pt.recordedAt,
                 label: `${pt.platform} · ${formatCompactVND(pt.totalVND)}`,
               }));
@@ -700,13 +700,13 @@ export const HotelLookupView: React.FC<HotelLookupViewProps> = ({
                     </div>
 
                     <div className="text-right shrink-0">
-                      {h.pricePerNightCNY > 0 ? (
+                      {h.pricePerNightTHB > 0 ? (
                         <>
                           <p className="text-lg font-bold tabular-nums text-[#F8FAFC]">
                             {formatVND(totalVND)}
                           </p>
                           <p className="text-xs text-[#94A3B8] tabular-nums">
-                            {formatTHB(h.pricePerNightCNY)}/đêm × {h.nights} đêm
+                            {formatTHB(h.pricePerNightTHB)}/đêm × {h.nights} đêm
                           </p>
                           <p
                             className={`text-xs font-semibold tabular-nums mt-0.5 ${
@@ -747,7 +747,7 @@ export const HotelLookupView: React.FC<HotelLookupViewProps> = ({
                       className="min-h-[40px] px-3 rounded-xl bg-[#162238] hover:bg-[#1C2B45] border border-[#24324A] text-xs font-medium text-[#F8FAFC] flex items-center gap-1.5 transition"
                     >
                       <Edit3 className="w-3.5 h-3.5" />
-                      <span>{h.pricePerNightCNY > 0 ? 'Cập nhật giá' : 'Nhập giá'}</span>
+                      <span>{h.pricePerNightTHB > 0 ? 'Cập nhật giá' : 'Nhập giá'}</span>
                     </button>
 
                     <button
@@ -915,8 +915,8 @@ export const HotelLookupView: React.FC<HotelLookupViewProps> = ({
                     step="any"
                     min={0}
                     max={100000}
-                    value={pricePerNightCNY}
-                    onChange={(e) => setPricePerNightCNY(e.target.value)}
+                    value={pricePerNightTHB}
+                    onChange={(e) => setPricePerNightTHB(e.target.value)}
                     placeholder="Để trống nếu chưa biết"
                     className="w-full min-h-[48px] rounded-xl bg-[#162238] border border-[#24324A] px-3 text-base font-semibold tabular-nums text-[#F8FAFC]"
                   />
@@ -939,7 +939,7 @@ export const HotelLookupView: React.FC<HotelLookupViewProps> = ({
 
               {previewModalTotalVND > 0 && (
                 <div className="rounded-xl bg-[#2BA68A]/15 border border-[#2BA68A]/45 px-3 py-2 text-xs text-[#2BA68A] font-medium tabular-nums">
-                  Tổng quy đổi tự động: <strong>{formatVND(previewModalTotalVND)}</strong> ({pricePerNightCNY} ฿ ×{' '}
+                  Tổng quy đổi tự động: <strong>{formatVND(previewModalTotalVND)}</strong> ({pricePerNightTHB} ฿ ×{' '}
                   {nights} đêm × {fxRate.toLocaleString('vi-VN')} ₫)
                 </div>
               )}

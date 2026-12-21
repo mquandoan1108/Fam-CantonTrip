@@ -13,7 +13,7 @@ export type CategoryKey =
   | 'shopping'
   | 'reserve';
 
-export type CurrencyCode = 'THB' | 'VND' | 'CNY';
+export type CurrencyCode = 'THB' | 'VND';
 export type BookingType = 'flight' | 'hotel' | 'ticket' | 'visa' | 'other';
 export type BookingStatus = 'pending' | 'booked' | 'paid' | 'cancelled';
 export type PlaceCategory = 'eat' | 'sight' | 'hotel';
@@ -62,7 +62,7 @@ export const BOOKING_TYPE_LABELS: Record<BookingType, string> = {
   flight: 'Chuyến bay',
   hotel: 'Khách sạn',
   ticket: 'Vé tham quan',
-  visa: 'Visa',
+  visa: 'Nhập cảnh / TDAC',
   other: 'Khác',
 };
 
@@ -94,7 +94,8 @@ export interface ProviderTemplate {
 
 export interface TripSettings extends AuditFields {
   startDate: string; // YYYY-MM-DD
-  fxCnyVnd: number;
+  durationNights?: number; // Số đêm lưu trú (mặc định 2 đêm cho chuyến 3N2Đ)
+  fxThbVnd: number;
   fxUpdatedAt: number; // epoch ms
   budgetTarget: number;
   budgetCap: number;
@@ -110,6 +111,7 @@ export interface BudgetLine extends AuditFields {
   categoryKey: CategoryKey;
   label: string;
   plannedVND: number;
+  capVND?: number; // Trần ngân sách cho từng hạng mục (tùy chọn)
   order: number;
 }
 
@@ -161,9 +163,9 @@ export interface Booking extends AuditFields {
 export interface Place extends AuditFields {
   id: string;
   name: string;
-  nameZh: string;
+  nameTh: string;
   address: string;
-  addressZh: string;
+  addressTh: string;
   category: PlaceCategory;
   priceNote: string;
   hours: string;
@@ -202,8 +204,8 @@ export interface PhraseItem {
   id: string;
   category: 'taxi' | 'dining' | 'directions' | 'shopping' | 'payment';
   vi: string;
-  zh: string;
-  pinyin: string;
+  th: string;
+  pronunciation: string;
   note?: string;
 }
 
@@ -220,8 +222,8 @@ export type CommCategoryKey =
 export interface UserPhrase extends AuditFields {
   id: string;
   vi: string;
-  zh: string;
-  pinyin: string;
+  th: string;
+  pronunciation: string;
   category: CommCategoryKey;
   machine?: boolean;
 }
@@ -229,8 +231,8 @@ export interface UserPhrase extends AuditFields {
 export interface MergedPhraseItem {
   id: string;
   vi: string;
-  zh: string;
-  pinyin: string;
+  th: string;
+  pronunciation: string;
   category: CommCategoryKey;
   source: 'bank' | 'legacy' | 'custom';
   machine?: boolean;
@@ -242,7 +244,7 @@ export interface TranslateProviderTemplate {
   name: string;
   urlTemplate: string;
   mode: 'prefill' | 'manual';
-  zhCode?: 'zh-CN' | 'zh-Hans';
+  thCode?: 'th';
 }
 
 export interface FlightPricePoint {
@@ -277,7 +279,7 @@ export interface FlightQuote extends AuditFields {
 }
 
 export interface HotelPricePoint {
-  pricePerNightCNY: number;
+  pricePerNightTHB: number;
   fxRate: number;
   totalVND: number;
   recordedAt: number;
@@ -289,7 +291,7 @@ export interface HotelQuote extends AuditFields {
   name: string;
   area: string;
   distanceKm: number;
-  pricePerNightCNY: number; // 0 = chưa nhập giá
+  pricePerNightTHB: number; // 0 = chưa nhập giá
   nights: number;
   rating: string;
   ratingSource: string;

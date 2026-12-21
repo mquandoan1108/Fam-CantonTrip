@@ -1,88 +1,555 @@
 [
-  { "id": "th_g1", "category": "greetings", "vi": "Xin chào.", "zh": "สวัสดีครับ", "pinyin": "Sa-wạt-đi khráp (nữ: khà)" },
-  { "id": "th_g2", "category": "greetings", "vi": "Cảm ơn rất nhiều.", "zh": "ขอบคุณมากครับ", "pinyin": "Khọp-khun mác khráp" },
-  { "id": "th_g3", "category": "greetings", "vi": "Xin lỗi.", "zh": "ขอโทษครับ", "pinyin": "Khọ thốt khráp" },
-  { "id": "th_g4", "category": "greetings", "vi": "Không sao đâu.", "zh": "ไม่เป็นไรครับ", "pinyin": "Mây pên rai khráp" },
-  { "id": "th_g5", "category": "greetings", "vi": "Tôi không nói được tiếng Thái.", "zh": "ผมพูดภาษาไทยไม่ได้ครับ", "pinyin": "Phổm phút pha-sạ Thai mây đai khráp" },
-  { "id": "th_g6", "category": "greetings", "vi": "Bạn có nói tiếng Anh không?", "zh": "คุณพูดภาษาอังกฤษได้ไหมครับ", "pinyin": "Khun phút pha-sạ ang-crít đai mảy khráp" },
-  { "id": "th_g7", "category": "greetings", "vi": "Làm ơn nói chậm lại một chút.", "zh": "ช่วยพูดช้าๆ หน่อยครับ", "pinyin": "Chuôi phút chá-chá nọi khráp" },
-  { "id": "th_g8", "category": "greetings", "vi": "Vâng / Không.", "zh": "ครับ / ไม่ใช่ครับ", "pinyin": "Khráp / mây chai khráp" },
-  { "id": "th_g9", "category": "greetings", "vi": "Tạm biệt.", "zh": "ลาก่อนครับ", "pinyin": "La còn khráp" },
-  { "id": "th_g10", "category": "greetings", "vi": "Chúng tôi là người Việt Nam.", "zh": "พวกเราเป็นคนเวียดนามครับ", "pinyin": "Phuộc rao pên khôn Wiệt-nam khráp" },
-
-  { "id": "th_d1", "category": "dining", "vi": "Cho tôi xem thực đơn nhé.", "zh": "ขอดูเมนูหน่อยครับ", "pinyin": "Khọ đu me-nu nọi khráp" },
-  { "id": "th_d2", "category": "dining", "vi": "Tôi muốn gọi món này.", "zh": "ขอสั่งอันนี้ครับ", "pinyin": "Khọ sằng an ni khráp" },
-  { "id": "th_d3", "category": "dining", "vi": "Không cay nhé.", "zh": "ไม่เผ็ดครับ", "pinyin": "Mây phệt khráp" },
-  { "id": "th_d4", "category": "dining", "vi": "Ít cay thôi.", "zh": "เผ็ดน้อยครับ", "pinyin": "Phệt nói khráp" },
-  { "id": "th_d5", "category": "dining", "vi": "Không bỏ rau mùi (ngò).", "zh": "ไม่ใส่ผักชีครับ", "pinyin": "Mây sài phặc chi khráp" },
-  { "id": "th_d6", "category": "dining", "vi": "Tôi bị dị ứng hải sản.", "zh": "ผมแพ้อาหารทะเลครับ", "pinyin": "Phổm phé a-hạn tha-le khráp" },
-  { "id": "th_d7", "category": "dining", "vi": "Tôi bị dị ứng đậu phộng.", "zh": "ผมแพ้ถั่วลิสงครับ", "pinyin": "Phổm phé thua li-sỏng khráp" },
-  { "id": "th_d8", "category": "dining", "vi": "Không ăn thịt heo / bò.", "zh": "ไม่กินหมู / ไม่กินเนื้อครับ", "pinyin": "Mây kin mủ / mây kin nứa khráp" },
-  { "id": "th_d9", "category": "dining", "vi": "Cho tôi hai chai nước lọc lạnh.", "zh": "ขอน้ำเปล่าเย็น 2 ขวดครับ", "pinyin": "Khọ nắm plao yên sọng khuột khráp" },
-  { "id": "th_d10", "category": "dining", "vi": "Ít đá / Không đá.", "zh": "น้ำแข็งน้อย / ไม่ใส่น้ำแข็งครับ", "pinyin": "Nắm khẻng nói / mây sài nắm khẻng khráp" },
-  { "id": "th_d11", "category": "dining", "vi": "Cho tôi ít đường / không đường.", "zh": "หวานน้อย / ไม่หวานครับ", "pinyin": "Wạn nói / mây wạn khráp" },
-  { "id": "th_d12", "category": "dining", "vi": "Món này rất ngon!", "zh": "อันนี้อร่อยมากครับ", "pinyin": "An ni a-ròi mác khráp" },
-  { "id": "th_d13", "category": "dining", "vi": "Tính tiền giúp tôi.", "zh": "เช็กบิลด้วยครับ", "pinyin": "Chếch bin đuôi khráp" },
-  { "id": "th_d14", "category": "dining", "vi": "Cho gói mang về.", "zh": "ใส่ถุงกลับบ้านครับ", "pinyin": "Sài thúng clạp bàn khráp" },
-  { "id": "th_d15", "category": "dining", "vi": "Bàn cho hai người.", "zh": "โต๊ะสำหรับสองคนครับ", "pinyin": "Tô sẳm-rặp sọng khôn khráp" },
-  { "id": "th_d16", "category": "dining", "vi": "Cho xin thêm muỗng, đũa và khăn giấy.", "zh": "ขอช้อน ตะเกียบ และทิชชู่เพิ่มครับ", "pinyin": "Khọ chón, ta-kiệp, lá thít-chu phơm khráp" },
-
-  { "id": "th_s1", "category": "shopping", "vi": "Cái này bao nhiêu tiền?", "zh": "อันนี้ราคาเท่าไหร่ครับ", "pinyin": "An ni ra-kha thau-rày khráp" },
-  { "id": "th_s2", "category": "shopping", "vi": "Đắt quá, bớt chút được không?", "zh": "แพงไป ลดหน่อยได้ไหมครับ", "pinyin": "Pheng pai, lốt nọi đai mảy khráp" },
-  { "id": "th_s3", "category": "shopping", "vi": "Lấy hai cái có giảm giá không?", "zh": "ซื้อสองอันลดได้ไหมครับ", "pinyin": "Sứ sọng an lốt đai mảy khráp" },
-  { "id": "th_s4", "category": "shopping", "vi": "Có size lớn hơn / nhỏ hơn không?", "zh": "มีไซส์ใหญ่กว่า / เล็กกว่าไหมครับ", "pinyin": "Mi sai dày quạ / lếch quạ mảy khráp" },
-  { "id": "th_s5", "category": "shopping", "vi": "Tôi có thể thử cái này không?", "zh": "ขอลองได้ไหมครับ", "pinyin": "Khọ long đai mảy khráp" },
-  { "id": "th_s6", "category": "shopping", "vi": "Có màu khác không?", "zh": "มีสีอื่นไหมครับ", "pinyin": "Mi sị ừn mảy khráp" },
-  { "id": "th_s7", "category": "shopping", "vi": "Tôi lấy cái này.", "zh": "เอาอันนี้ครับ", "pinyin": "Ao an ni khráp" },
-  { "id": "th_s8", "category": "shopping", "vi": "Tôi chỉ xem trước thôi, cảm ơn.", "zh": "ขอดูก่อนนะครับ ขอบคุณครับ", "pinyin": "Khọ đu còn ná khráp, khọp-khun khráp" },
-  { "id": "th_s9", "category": "shopping", "vi": "Có làm hoàn thuế VAT (Tax Refund) không?", "zh": "ทำเรื่องขอคืนภาษี (VAT Refund) ได้ไหมครับ", "pinyin": "Tham rương khọ khưn pha-sị đai mảy khráp" },
-  { "id": "th_s10", "category": "shopping", "vi": "Cho tôi xin túi đựng nhé.", "zh": "ขอถุงใส่ของด้วยครับ", "pinyin": "Khọ thúng sài khọng đuôi khráp" },
-
-  { "id": "th_t1", "category": "taxi", "vi": "Vui lòng bật đồng hồ tính tiền (meter).", "zh": "กรุณาเปิดมิเตอร์ด้วยครับ", "pinyin": "Ka-ru-na pơt mi-tơ đuôi khráp" },
-  { "id": "th_t2", "category": "taxi", "vi": "Đi đến địa chỉ này.", "zh": "ไปตามที่อยู่นี้ครับ", "pinyin": "Pai tam thi du ni khráp" },
-  { "id": "th_t3", "category": "taxi", "vi": "Đi sân bay Suvarnabhumi (BKK).", "zh": "ไปสนามบินสุวรรณภูมิครับ", "pinyin": "Pai sa-nam-bin Su-wan-na-phum khráp" },
-  { "id": "th_t4", "category": "taxi", "vi": "Đi sân bay Don Mueang (DMK).", "zh": "ไปสนามบินดอนเมืองครับ", "pinyin": "Pai sa-nam-bin Don Mương khráp" },
-  { "id": "th_t5", "category": "taxi", "vi": "Về khách sạn Eleven Sukhumvit 11.", "zh": "ไปโรงแรมอีเลฟเว่น สุขุมวิท 11 ครับ", "pinyin": "Pai rông-rem I-lép-wên Su-khủm-wít síp-ết khráp" },
-  { "id": "th_t6", "category": "taxi", "vi": "Đi cao tốc được không?", "zh": "ขึ้นทางด่วนไหมครับ", "pinyin": "Khưn thang đuồn mảy khráp" },
-  { "id": "th_t7", "category": "taxi", "vi": "Dừng lại ở đây nhé.", "zh": "จอดตรงนี้ครับ", "pinyin": "Chọt trong ni khráp" },
-  { "id": "th_t8", "category": "taxi", "vi": "Rẽ trái / Rẽ phải / Đi thẳng.", "zh": "เลี้ยวซ้าย / เลี้ยวขวา / ตรงไป", "pinyin": "Liếu sái / Liếu khwạ / Trong pai" },
-  { "id": "th_t9", "category": "taxi", "vi": "Mất khoảng bao lâu?", "zh": "ใช้เวลาประมาณกี่นาทีครับ", "pinyin": "Chai we-la pra-man kì na-thi khráp" },
-  { "id": "th_t10", "category": "taxi", "vi": "Mua vé đi trạm BTS này.", "zh": "ขอซื้อตั๋วบีทีเอสไปสถานีนี้ครับ", "pinyin": "Khọ sứ tủa bi-ti-ét pai sa-tha-ni ni khráp" },
-  { "id": "th_t11", "category": "taxi", "vi": "Tôi đặt Grab rồi, tôi đang chờ ở cổng.", "zh": "เรียกแกร็บแล้ว รออยู่ตรงทางออกครับ", "pinyin": "Riệc Grép léo, ro dù trong thang ọc khráp" },
-  { "id": "th_t12", "category": "taxi", "vi": "Đi chậm lại một chút, làm ơn.", "zh": "ช่วยขับช้าๆ หน่อยครับ", "pinyin": "Chuôi khặp chá-chá nọi khráp" },
-
-  { "id": "th_h1", "category": "hotel", "vi": "Tôi muốn làm thủ tục nhận phòng (check-in).", "zh": "ขอเช็กอินครับ", "pinyin": "Khọ chếch in khráp" },
-  { "id": "th_h2", "category": "hotel", "vi": "Tôi muốn trả phòng (check-out).", "zh": "ขอเช็กเอาต์ครับ", "pinyin": "Khọ chếch ao khráp" },
-  { "id": "th_h3", "category": "hotel", "vi": "Tôi có thể gửi hành lý ở đây không?", "zh": "ขอฝากกระเป๋าไว้ได้ไหมครับ", "pinyin": "Khọ phạc cra-pảo wái đai mảy khráp" },
-  { "id": "th_h4", "category": "hotel", "vi": "Mật khẩu Wi-Fi là gì?", "zh": "รหัสไวไฟคืออะไรครับ", "pinyin": "Ra-hắt wai-phai khư a-rai khráp" },
-  { "id": "th_h5", "category": "hotel", "vi": "Hồ bơi mở cửa mấy giờ?", "zh": "สระว่ายน้ำเปิดกี่โมงครับ", "pinyin": "Sạ wại nắm pơt kì mông khráp" },
-  { "id": "th_h6", "category": "hotel", "vi": "Máy lạnh phòng không mát, nhờ kiểm tra giúp.", "zh": "แอร์ในห้องไม่เย็น ช่วยดูให้หน่อยครับ", "pinyin": "E nay họng mây yên, chuôi đu hây nọi khráp" },
-  { "id": "th_h7", "category": "hotel", "vi": "Cho tôi xin thêm khăn tắm và nước uống.", "zh": "ขอผ้าเช็ดตัวและน้ำดื่มเพิ่มครับ", "pinyin": "Khọ phá chết tua lá nắm đừm phơm khráp" },
-  { "id": "th_h8", "category": "hotel", "vi": "Mấy giờ trả phòng ạ?", "zh": "เช็กเอาต์กี่โมงครับ", "pinyin": "Chếch ao kì mông khráp" },
-
-  { "id": "th_p1", "category": "payment", "vi": "Tôi trả bằng tiền mặt được không?", "zh": "จ่ายเงินสดได้ไหมครับ", "pinyin": "Chài ngân sốt đai mảy khráp" },
-  { "id": "th_p2", "category": "payment", "vi": "Có nhận thẻ Visa / Mastercard không?", "zh": "รับบัตรวีซ่า / มาสเตอร์การ์ดไหมครับ", "pinyin": "Ráp bạt wi-sa / mát-tơ-cát mảy khráp" },
-  { "id": "th_p3", "category": "payment", "vi": "Có thể quét PromptPay không?", "zh": "สแกนจ่ายพร้อมเพย์ได้ไหมครับ", "pinyin": "Sa-ken chài Phróm-pê đai mảy khráp" },
-  { "id": "th_p4", "category": "payment", "vi": "Tổng cộng bao nhiêu Baht?", "zh": "ทั้งหมดกี่บาทครับ", "pinyin": "Thắng mốt kì bạt khráp" },
-  { "id": "th_p5", "category": "payment", "vi": "Cho tôi xin hóa đơn nhé.", "zh": "ขอใบเสร็จด้วยครับ", "pinyin": "Khọ bay sệt đuôi khráp" },
-  { "id": "th_p6", "category": "payment", "vi": "Bạn có tiền lẻ đổi giúp không?", "zh": "มีเงินทอน / แลกแบงก์ย่อยได้ไหมครับ", "pinyin": "Mi ngân thon / léc bẹng dòi đai mảy khráp" },
-  { "id": "th_p7", "category": "payment", "vi": "Máy ATM ở đâu?", "zh": "ตู้เอทีเอ็มอยู่ที่ไหนครับ", "pinyin": "Tu ê-ti-em dù thi nảy khráp" },
-
-  { "id": "th_e1", "category": "emergency", "vi": "Giúp tôi với!", "zh": "ช่วยด้วยครับ!", "pinyin": "Chuôi đuôi khráp!" },
-  { "id": "th_e2", "category": "emergency", "vi": "Làm ơn gọi cảnh sát du lịch (1155).", "zh": "กรุณาโทรตำรวจท่องเที่ยว 1155 ครับ", "pinyin": "Ka-ru-na thô tam-ruột thong-thiêu 1155 khráp" },
-  { "id": "th_e3", "category": "emergency", "vi": "Làm ơn gọi xe cấp cứu (1669).", "zh": "กรุณาเรียกรถพยาบาล 1669 ครับ", "pinyin": "Ka-ru-na riệc rốt pha-ya-ban 1669 khráp" },
-  { "id": "th_e4", "category": "emergency", "vi": "Bệnh viện gần nhất ở đâu?", "zh": "โรงพยาบาลที่ใกล้ที่สุดอยู่ที่ไหนครับ", "pinyin": "Rông pha-ya-ban thi clai thi sút dù thi nảy khráp" },
-  { "id": "th_e5", "category": "emergency", "vi": "Hiệu thuốc ở đâu?", "zh": "ร้านขายยาอยู่ที่ไหนครับ", "pinyin": "Rán khải ya dù thi nảy khráp" },
-  { "id": "th_e6", "category": "emergency", "vi": "Tôi bị say nắng / chóng mặt.", "zh": "ผมเป็นลมแดด / เวียนหัวครับ", "pinyin": "Phổm pên lôm đẹt / wiên hủa khráp" },
-  { "id": "th_e7", "category": "emergency", "vi": "Tôi bị đau bụng.", "zh": "ผมปวดท้องครับ", "pinyin": "Phổm puột thóng khráp" },
-  { "id": "th_e8", "category": "emergency", "vi": "Tôi bị mất hộ chiếu / ví.", "zh": "หนังสือเดินทาง / กระเป๋าตังค์หายครับ", "pinyin": "Nẳng-sử đơn-thang / cra-pảo tang hải khráp" },
-
-  { "id": "th_dir1", "category": "directions", "vi": "Nhà vệ sinh ở đâu?", "zh": "ห้องน้ำอยู่ที่ไหนครับ", "pinyin": "Họng nắm dù thi nảy khráp" },
-  { "id": "th_dir2", "category": "directions", "vi": "Ga tàu điện BTS gần nhất ở đâu?", "zh": "สถานีบีทีเอสที่ใกล้ที่สุดอยู่ที่ไหนครับ", "pinyin": "Sa-tha-ni bi-ti-ét thi clai thi sút dù thi nảy khráp" },
-  { "id": "th_dir3", "category": "directions", "vi": "Lối vào Hoàng cung (Grand Palace) ở đâu?", "zh": "ทางเข้าพระบรมมหาราชวังอยู่ที่ไหนครับ", "pinyin": "Thang khâu Phra-bo-rom Ma-ha Rát-cha-wang dù thi nảy khráp" },
-  { "id": "th_dir4", "category": "directions", "vi": "Bến thuyền đi Wat Arun ở đâu?", "zh": "ท่าเรือข้ามฟากไปวัดอรุณอยู่ที่ไหนครับ", "pinyin": "Tha rưa khảm phác pai Wát A-run dù thi nảy khráp" },
-  { "id": "th_dir5", "category": "directions", "vi": "Chợ Chatuchak đi lối nào?", "zh": "ตลาดนัดจตุจักรไปทางไหนครับ", "pinyin": "Ta-lạt nắt Cha-tu-chặc pai thang nảy khráp" },
-  { "id": "th_dir6", "category": "directions", "vi": "Terminal 21 đi hướng nào?", "zh": "เทอร์มินอล 21 ไปทางไหนครับ", "pinyin": "Thơ-mi-non yì-síp-ết pai thang nảy khráp" },
-  { "id": "th_dir7", "category": "directions", "vi": "Cửa hàng 7-Eleven gần nhất ở đâu?", "zh": "เซเว่นอีเลฟเว่นที่ใกล้ที่สุดอยู่ที่ไหนครับ", "pinyin": "Se-wên I-lép-wên thi clai thi sút dù thi nảy khráp" },
-  { "id": "th_dir8", "category": "directions", "vi": "Từ đây đi bộ mất bao lâu?", "zh": "เดินจากที่นี่ไปใช้เวลากี่นาทีครับ", "pinyin": "Đơn chạc thi ni pai chai we-la kì na-thi khráp" }
+  {
+    "id": "th_g1",
+    "category": "greetings",
+    "vi": "Xin chào.",
+    "th": "สวัสดีครับ",
+    "pronunciation": "Sa-wạt-đi khráp (nữ: khà)"
+  },
+  {
+    "id": "th_g2",
+    "category": "greetings",
+    "vi": "Cảm ơn rất nhiều.",
+    "th": "ขอบคุณมากครับ",
+    "pronunciation": "Khọp-khun mác khráp"
+  },
+  {
+    "id": "th_g3",
+    "category": "greetings",
+    "vi": "Xin lỗi.",
+    "th": "ขอโทษครับ",
+    "pronunciation": "Khọ thốt khráp"
+  },
+  {
+    "id": "th_g4",
+    "category": "greetings",
+    "vi": "Không sao đâu.",
+    "th": "ไม่เป็นไรครับ",
+    "pronunciation": "Mây pên rai khráp"
+  },
+  {
+    "id": "th_g5",
+    "category": "greetings",
+    "vi": "Tôi không nói được tiếng Thái.",
+    "th": "ผมพูดภาษาไทยไม่ได้ครับ",
+    "pronunciation": "Phổm phút pha-sạ Thai mây đai khráp"
+  },
+  {
+    "id": "th_g6",
+    "category": "greetings",
+    "vi": "Bạn có nói tiếng Anh không?",
+    "th": "คุณพูดภาษาอังกฤษได้ไหมครับ",
+    "pronunciation": "Khun phút pha-sạ ang-crít đai mảy khráp"
+  },
+  {
+    "id": "th_g7",
+    "category": "greetings",
+    "vi": "Làm ơn nói chậm lại một chút.",
+    "th": "ช่วยพูดช้าๆ หน่อยครับ",
+    "pronunciation": "Chuôi phút chá-chá nọi khráp"
+  },
+  {
+    "id": "th_g8",
+    "category": "greetings",
+    "vi": "Vâng / Không.",
+    "th": "ครับ / ไม่ใช่ครับ",
+    "pronunciation": "Khráp / mây chai khráp"
+  },
+  {
+    "id": "th_g9",
+    "category": "greetings",
+    "vi": "Tạm biệt.",
+    "th": "ลาก่อนครับ",
+    "pronunciation": "La còn khráp"
+  },
+  {
+    "id": "th_g10",
+    "category": "greetings",
+    "vi": "Chúng tôi là người Việt Nam.",
+    "th": "พวกเราเป็นคนเวียดนามครับ",
+    "pronunciation": "Phuộc rao pên khôn Wiệt-nam khráp"
+  },
+  {
+    "id": "th_d1",
+    "category": "dining",
+    "vi": "Cho tôi xem thực đơn nhé.",
+    "th": "ขอดูเมนูหน่อยครับ",
+    "pronunciation": "Khọ đu me-nu nọi khráp"
+  },
+  {
+    "id": "th_d2",
+    "category": "dining",
+    "vi": "Tôi muốn gọi món này.",
+    "th": "ขอสั่งอันนี้ครับ",
+    "pronunciation": "Khọ sằng an ni khráp"
+  },
+  {
+    "id": "th_d3",
+    "category": "dining",
+    "vi": "Không cay nhé.",
+    "th": "ไม่เผ็ดครับ",
+    "pronunciation": "Mây phệt khráp"
+  },
+  {
+    "id": "th_d4",
+    "category": "dining",
+    "vi": "Ít cay thôi.",
+    "th": "เผ็ดน้อยครับ",
+    "pronunciation": "Phệt nói khráp"
+  },
+  {
+    "id": "th_d5",
+    "category": "dining",
+    "vi": "Không bỏ rau mùi (ngò).",
+    "th": "ไม่ใส่ผักชีครับ",
+    "pronunciation": "Mây sài phặc chi khráp"
+  },
+  {
+    "id": "th_d6",
+    "category": "dining",
+    "vi": "Tôi bị dị ứng hải sản.",
+    "th": "ผมแพ้อาหารทะเลครับ",
+    "pronunciation": "Phổm phé a-hạn tha-le khráp"
+  },
+  {
+    "id": "th_d7",
+    "category": "dining",
+    "vi": "Tôi bị dị ứng đậu phộng.",
+    "th": "ผมแพ้ถั่วลิสงครับ",
+    "pronunciation": "Phổm phé thua li-sỏng khráp"
+  },
+  {
+    "id": "th_d8",
+    "category": "dining",
+    "vi": "Không ăn thịt heo / bò.",
+    "th": "ไม่กินหมู / ไม่กินเนื้อครับ",
+    "pronunciation": "Mây kin mủ / mây kin nứa khráp"
+  },
+  {
+    "id": "th_d9",
+    "category": "dining",
+    "vi": "Cho tôi hai chai nước lọc lạnh.",
+    "th": "ขอน้ำเปล่าเย็น 2 ขวดครับ",
+    "pronunciation": "Khọ nắm plao yên sọng khuột khráp"
+  },
+  {
+    "id": "th_d10",
+    "category": "dining",
+    "vi": "Ít đá / Không đá.",
+    "th": "น้ำแข็งน้อย / ไม่ใส่น้ำแข็งครับ",
+    "pronunciation": "Nắm khẻng nói / mây sài nắm khẻng khráp"
+  },
+  {
+    "id": "th_d11",
+    "category": "dining",
+    "vi": "Cho tôi ít đường / không đường.",
+    "th": "หวานน้อย / ไม่หวานครับ",
+    "pronunciation": "Wạn nói / mây wạn khráp"
+  },
+  {
+    "id": "th_d12",
+    "category": "dining",
+    "vi": "Món này rất ngon!",
+    "th": "อันนี้อร่อยมากครับ",
+    "pronunciation": "An ni a-ròi mác khráp"
+  },
+  {
+    "id": "th_d13",
+    "category": "dining",
+    "vi": "Tính tiền giúp tôi.",
+    "th": "เช็กบิลด้วยครับ",
+    "pronunciation": "Chếch bin đuôi khráp"
+  },
+  {
+    "id": "th_d14",
+    "category": "dining",
+    "vi": "Cho gói mang về.",
+    "th": "ใส่ถุงกลับบ้านครับ",
+    "pronunciation": "Sài thúng clạp bàn khráp"
+  },
+  {
+    "id": "th_d15",
+    "category": "dining",
+    "vi": "Bàn cho hai người.",
+    "th": "โต๊ะสำหรับสองคนครับ",
+    "pronunciation": "Tô sẳm-rặp sọng khôn khráp"
+  },
+  {
+    "id": "th_d16",
+    "category": "dining",
+    "vi": "Cho xin thêm muỗng, đũa và khăn giấy.",
+    "th": "ขอช้อน ตะเกียบ และทิชชู่เพิ่มครับ",
+    "pronunciation": "Khọ chón, ta-kiệp, lá thít-chu phơm khráp"
+  },
+  {
+    "id": "th_s1",
+    "category": "shopping",
+    "vi": "Cái này bao nhiêu tiền?",
+    "th": "อันนี้ราคาเท่าไหร่ครับ",
+    "pronunciation": "An ni ra-kha thau-rày khráp"
+  },
+  {
+    "id": "th_s2",
+    "category": "shopping",
+    "vi": "Đắt quá, bớt chút được không?",
+    "th": "แพงไป ลดหน่อยได้ไหมครับ",
+    "pronunciation": "Pheng pai, lốt nọi đai mảy khráp"
+  },
+  {
+    "id": "th_s3",
+    "category": "shopping",
+    "vi": "Lấy hai cái có giảm giá không?",
+    "th": "ซื้อสองอันลดได้ไหมครับ",
+    "pronunciation": "Sứ sọng an lốt đai mảy khráp"
+  },
+  {
+    "id": "th_s4",
+    "category": "shopping",
+    "vi": "Có size lớn hơn / nhỏ hơn không?",
+    "th": "มีไซส์ใหญ่กว่า / เล็กกว่าไหมครับ",
+    "pronunciation": "Mi sai dày quạ / lếch quạ mảy khráp"
+  },
+  {
+    "id": "th_s5",
+    "category": "shopping",
+    "vi": "Tôi có thể thử cái này không?",
+    "th": "ขอลองได้ไหมครับ",
+    "pronunciation": "Khọ long đai mảy khráp"
+  },
+  {
+    "id": "th_s6",
+    "category": "shopping",
+    "vi": "Có màu khác không?",
+    "th": "มีสีอื่นไหมครับ",
+    "pronunciation": "Mi sị ừn mảy khráp"
+  },
+  {
+    "id": "th_s7",
+    "category": "shopping",
+    "vi": "Tôi lấy cái này.",
+    "th": "เอาอันนี้ครับ",
+    "pronunciation": "Ao an ni khráp"
+  },
+  {
+    "id": "th_s8",
+    "category": "shopping",
+    "vi": "Tôi chỉ xem trước thôi, cảm ơn.",
+    "th": "ขอดูก่อนนะครับ ขอบคุณครับ",
+    "pronunciation": "Khọ đu còn ná khráp, khọp-khun khráp"
+  },
+  {
+    "id": "th_s9",
+    "category": "shopping",
+    "vi": "Có làm hoàn thuế VAT (Tax Refund) không?",
+    "th": "ทำเรื่องขอคืนภาษี (VAT Refund) ได้ไหมครับ",
+    "pronunciation": "Tham rương khọ khưn pha-sị đai mảy khráp"
+  },
+  {
+    "id": "th_s10",
+    "category": "shopping",
+    "vi": "Cho tôi xin túi đựng nhé.",
+    "th": "ขอถุงใส่ของด้วยครับ",
+    "pronunciation": "Khọ thúng sài khọng đuôi khráp"
+  },
+  {
+    "id": "th_t1",
+    "category": "taxi",
+    "vi": "Vui lòng bật đồng hồ tính tiền (meter).",
+    "th": "กรุณาเปิดมิเตอร์ด้วยครับ",
+    "pronunciation": "Ka-ru-na pơt mi-tơ đuôi khráp"
+  },
+  {
+    "id": "th_t2",
+    "category": "taxi",
+    "vi": "Đi đến địa chỉ này.",
+    "th": "ไปตามที่อยู่นี้ครับ",
+    "pronunciation": "Pai tam thi du ni khráp"
+  },
+  {
+    "id": "th_t3",
+    "category": "taxi",
+    "vi": "Đi sân bay Suvarnabhumi (BKK).",
+    "th": "ไปสนามบินสุวรรณภูมิครับ",
+    "pronunciation": "Pai sa-nam-bin Su-wan-na-phum khráp"
+  },
+  {
+    "id": "th_t4",
+    "category": "taxi",
+    "vi": "Đi sân bay Don Mueang (DMK).",
+    "th": "ไปสนามบินดอนเมืองครับ",
+    "pronunciation": "Pai sa-nam-bin Don Mương khráp"
+  },
+  {
+    "id": "th_t5",
+    "category": "taxi",
+    "vi": "Về khách sạn Eleven Sukhumvit 11.",
+    "th": "ไปโรงแรมอีเลฟเว่น สุขุมวิท 11 ครับ",
+    "pronunciation": "Pai rông-rem I-lép-wên Su-khủm-wít síp-ết khráp"
+  },
+  {
+    "id": "th_t6",
+    "category": "taxi",
+    "vi": "Đi cao tốc được không?",
+    "th": "ขึ้นทางด่วนไหมครับ",
+    "pronunciation": "Khưn thang đuồn mảy khráp"
+  },
+  {
+    "id": "th_t7",
+    "category": "taxi",
+    "vi": "Dừng lại ở đây nhé.",
+    "th": "จอดตรงนี้ครับ",
+    "pronunciation": "Chọt trong ni khráp"
+  },
+  {
+    "id": "th_t8",
+    "category": "taxi",
+    "vi": "Rẽ trái / Rẽ phải / Đi thẳng.",
+    "th": "เลี้ยวซ้าย / เลี้ยวขวา / ตรงไป",
+    "pronunciation": "Liếu sái / Liếu khwạ / Trong pai"
+  },
+  {
+    "id": "th_t9",
+    "category": "taxi",
+    "vi": "Mất khoảng bao lâu?",
+    "th": "ใช้เวลาประมาณกี่นาทีครับ",
+    "pronunciation": "Chai we-la pra-man kì na-thi khráp"
+  },
+  {
+    "id": "th_t10",
+    "category": "taxi",
+    "vi": "Mua vé đi trạm BTS này.",
+    "th": "ขอซื้อตั๋วบีทีเอสไปสถานีนี้ครับ",
+    "pronunciation": "Khọ sứ tủa bi-ti-ét pai sa-tha-ni ni khráp"
+  },
+  {
+    "id": "th_t11",
+    "category": "taxi",
+    "vi": "Tôi đặt Grab rồi, tôi đang chờ ở cổng.",
+    "th": "เรียกแกร็บแล้ว รออยู่ตรงทางออกครับ",
+    "pronunciation": "Riệc Grép léo, ro dù trong thang ọc khráp"
+  },
+  {
+    "id": "th_t12",
+    "category": "taxi",
+    "vi": "Đi chậm lại một chút, làm ơn.",
+    "th": "ช่วยขับช้าๆ หน่อยครับ",
+    "pronunciation": "Chuôi khặp chá-chá nọi khráp"
+  },
+  {
+    "id": "th_h1",
+    "category": "hotel",
+    "vi": "Tôi muốn làm thủ tục nhận phòng (check-in).",
+    "th": "ขอเช็กอินครับ",
+    "pronunciation": "Khọ chếch in khráp"
+  },
+  {
+    "id": "th_h2",
+    "category": "hotel",
+    "vi": "Tôi muốn trả phòng (check-out).",
+    "th": "ขอเช็กเอาต์ครับ",
+    "pronunciation": "Khọ chếch ao khráp"
+  },
+  {
+    "id": "th_h3",
+    "category": "hotel",
+    "vi": "Tôi có thể gửi hành lý ở đây không?",
+    "th": "ขอฝากกระเป๋าไว้ได้ไหมครับ",
+    "pronunciation": "Khọ phạc cra-pảo wái đai mảy khráp"
+  },
+  {
+    "id": "th_h4",
+    "category": "hotel",
+    "vi": "Mật khẩu Wi-Fi là gì?",
+    "th": "รหัสไวไฟคืออะไรครับ",
+    "pronunciation": "Ra-hắt wai-phai khư a-rai khráp"
+  },
+  {
+    "id": "th_h5",
+    "category": "hotel",
+    "vi": "Hồ bơi mở cửa mấy giờ?",
+    "th": "สระว่ายน้ำเปิดกี่โมงครับ",
+    "pronunciation": "Sạ wại nắm pơt kì mông khráp"
+  },
+  {
+    "id": "th_h6",
+    "category": "hotel",
+    "vi": "Máy lạnh phòng không mát, nhờ kiểm tra giúp.",
+    "th": "แอร์ในห้องไม่เย็น ช่วยดูให้หน่อยครับ",
+    "pronunciation": "E nay họng mây yên, chuôi đu hây nọi khráp"
+  },
+  {
+    "id": "th_h7",
+    "category": "hotel",
+    "vi": "Cho tôi xin thêm khăn tắm và nước uống.",
+    "th": "ขอผ้าเช็ดตัวและน้ำดื่มเพิ่มครับ",
+    "pronunciation": "Khọ phá chết tua lá nắm đừm phơm khráp"
+  },
+  {
+    "id": "th_h8",
+    "category": "hotel",
+    "vi": "Mấy giờ trả phòng ạ?",
+    "th": "เช็กเอาต์กี่โมงครับ",
+    "pronunciation": "Chếch ao kì mông khráp"
+  },
+  {
+    "id": "th_p1",
+    "category": "payment",
+    "vi": "Tôi trả bằng tiền mặt được không?",
+    "th": "จ่ายเงินสดได้ไหมครับ",
+    "pronunciation": "Chài ngân sốt đai mảy khráp"
+  },
+  {
+    "id": "th_p2",
+    "category": "payment",
+    "vi": "Có nhận thẻ Visa / Mastercard không?",
+    "th": "รับบัตรวีซ่า / มาสเตอร์การ์ดไหมครับ",
+    "pronunciation": "Ráp bạt wi-sa / mát-tơ-cát mảy khráp"
+  },
+  {
+    "id": "th_p3",
+    "category": "payment",
+    "vi": "Có thể quét PromptPay không?",
+    "th": "สแกนจ่ายพร้อมเพย์ได้ไหมครับ",
+    "pronunciation": "Sa-ken chài Phróm-pê đai mảy khráp"
+  },
+  {
+    "id": "th_p4",
+    "category": "payment",
+    "vi": "Tổng cộng bao nhiêu Baht?",
+    "th": "ทั้งหมดกี่บาทครับ",
+    "pronunciation": "Thắng mốt kì bạt khráp"
+  },
+  {
+    "id": "th_p5",
+    "category": "payment",
+    "vi": "Cho tôi xin hóa đơn nhé.",
+    "th": "ขอใบเสร็จด้วยครับ",
+    "pronunciation": "Khọ bay sệt đuôi khráp"
+  },
+  {
+    "id": "th_p6",
+    "category": "payment",
+    "vi": "Bạn có tiền lẻ đổi giúp không?",
+    "th": "มีเงินทอน / แลกแบงก์ย่อยได้ไหมครับ",
+    "pronunciation": "Mi ngân thon / léc bẹng dòi đai mảy khráp"
+  },
+  {
+    "id": "th_p7",
+    "category": "payment",
+    "vi": "Máy ATM ở đâu?",
+    "th": "ตู้เอทีเอ็มอยู่ที่ไหนครับ",
+    "pronunciation": "Tu ê-ti-em dù thi nảy khráp"
+  },
+  {
+    "id": "th_e1",
+    "category": "emergency",
+    "vi": "Giúp tôi với!",
+    "th": "ช่วยด้วยครับ!",
+    "pronunciation": "Chuôi đuôi khráp!"
+  },
+  {
+    "id": "th_e2",
+    "category": "emergency",
+    "vi": "Làm ơn gọi cảnh sát du lịch (1155).",
+    "th": "กรุณาโทรตำรวจท่องเที่ยว 1155 ครับ",
+    "pronunciation": "Ka-ru-na thô tam-ruột thong-thiêu 1155 khráp"
+  },
+  {
+    "id": "th_e3",
+    "category": "emergency",
+    "vi": "Làm ơn gọi xe cấp cứu (1669).",
+    "th": "กรุณาเรียกรถพยาบาล 1669 ครับ",
+    "pronunciation": "Ka-ru-na riệc rốt pha-ya-ban 1669 khráp"
+  },
+  {
+    "id": "th_e4",
+    "category": "emergency",
+    "vi": "Bệnh viện gần nhất ở đâu?",
+    "th": "โรงพยาบาลที่ใกล้ที่สุดอยู่ที่ไหนครับ",
+    "pronunciation": "Rông pha-ya-ban thi clai thi sút dù thi nảy khráp"
+  },
+  {
+    "id": "th_e5",
+    "category": "emergency",
+    "vi": "Hiệu thuốc ở đâu?",
+    "th": "ร้านขายยาอยู่ที่ไหนครับ",
+    "pronunciation": "Rán khải ya dù thi nảy khráp"
+  },
+  {
+    "id": "th_e6",
+    "category": "emergency",
+    "vi": "Tôi bị say nắng / chóng mặt.",
+    "th": "ผมเป็นลมแดด / เวียนหัวครับ",
+    "pronunciation": "Phổm pên lôm đẹt / wiên hủa khráp"
+  },
+  {
+    "id": "th_e7",
+    "category": "emergency",
+    "vi": "Tôi bị đau bụng.",
+    "th": "ผมปวดท้องครับ",
+    "pronunciation": "Phổm puột thóng khráp"
+  },
+  {
+    "id": "th_e8",
+    "category": "emergency",
+    "vi": "Tôi bị mất hộ chiếu / ví.",
+    "th": "หนังสือเดินทาง / กระเป๋าตังค์หายครับ",
+    "pronunciation": "Nẳng-sử đơn-thang / cra-pảo tang hải khráp"
+  },
+  {
+    "id": "th_dir1",
+    "category": "directions",
+    "vi": "Nhà vệ sinh ở đâu?",
+    "th": "ห้องน้ำอยู่ที่ไหนครับ",
+    "pronunciation": "Họng nắm dù thi nảy khráp"
+  },
+  {
+    "id": "th_dir2",
+    "category": "directions",
+    "vi": "Ga tàu điện BTS gần nhất ở đâu?",
+    "th": "สถานีบีทีเอสที่ใกล้ที่สุดอยู่ที่ไหนครับ",
+    "pronunciation": "Sa-tha-ni bi-ti-ét thi clai thi sút dù thi nảy khráp"
+  },
+  {
+    "id": "th_dir3",
+    "category": "directions",
+    "vi": "Lối vào Hoàng cung (Grand Palace) ở đâu?",
+    "th": "ทางเข้าพระบรมมหาราชวังอยู่ที่ไหนครับ",
+    "pronunciation": "Thang khâu Phra-bo-rom Ma-ha Rát-cha-wang dù thi nảy khráp"
+  },
+  {
+    "id": "th_dir4",
+    "category": "directions",
+    "vi": "Bến thuyền đi Wat Arun ở đâu?",
+    "th": "ท่าเรือข้ามฟากไปวัดอรุณอยู่ที่ไหนครับ",
+    "pronunciation": "Tha rưa khảm phác pai Wát A-run dù thi nảy khráp"
+  },
+  {
+    "id": "th_dir5",
+    "category": "directions",
+    "vi": "Chợ Chatuchak đi lối nào?",
+    "th": "ตลาดนัดจตุจักรไปทางไหนครับ",
+    "pronunciation": "Ta-lạt nắt Cha-tu-chặc pai thang nảy khráp"
+  },
+  {
+    "id": "th_dir6",
+    "category": "directions",
+    "vi": "Terminal 21 đi hướng nào?",
+    "th": "เทอร์มินอล 21 ไปทางไหนครับ",
+    "pronunciation": "Thơ-mi-non yì-síp-ết pai thang nảy khráp"
+  },
+  {
+    "id": "th_dir7",
+    "category": "directions",
+    "vi": "Cửa hàng 7-Eleven gần nhất ở đâu?",
+    "th": "เซเว่นอีเลฟเว่นที่ใกล้ที่สุดอยู่ที่ไหนครับ",
+    "pronunciation": "Se-wên I-lép-wên thi clai thi sút dù thi nảy khráp"
+  },
+  {
+    "id": "th_dir8",
+    "category": "directions",
+    "vi": "Từ đây đi bộ mất bao lâu?",
+    "th": "เดินจากที่นี่ไปใช้เวลากี่นาทีครับ",
+    "pronunciation": "Đơn chạc thi ni pai chai we-la kì na-thi khráp"
+  }
 ]

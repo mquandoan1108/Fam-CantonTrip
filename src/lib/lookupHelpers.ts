@@ -63,14 +63,14 @@ export function getFlightEffectivePrice(quote: FlightQuote): number {
 }
 
 export function calcHotelTotalVND(
-  pricePerNightCNY: number,
+  pricePerNightTHB: number,
   nights: number,
-  fxCnyVnd: number
+  fxThbVnd: number
 ): number {
-  if (!pricePerNightCNY || pricePerNightCNY <= 0 || !nights || nights <= 0 || !fxCnyVnd || fxCnyVnd <= 0) {
+  if (!pricePerNightTHB || pricePerNightTHB <= 0 || !nights || nights <= 0 || !fxThbVnd || fxThbVnd <= 0) {
     return 0;
   }
-  return Math.round(pricePerNightCNY * nights * fxCnyVnd);
+  return Math.round(pricePerNightTHB * nights * fxThbVnd);
 }
 
 export function sanitizeProviderList(

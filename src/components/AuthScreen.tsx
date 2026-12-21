@@ -4,13 +4,19 @@ import { BangkokSkylineSvg, LotusBudIcon, ThaiKanokCard } from './BangkokMotifs'
 
 interface AuthScreenProps {
   onLogin: (email: string, password: string) => Promise<void>;
+  onGoogleLogin: () => Promise<void>;
   externalError: string | null;
 }
 
-export const AuthScreen: React.FC<AuthScreenProps> = ({ onLogin, externalError }) => {
+export const AuthScreen: React.FC<AuthScreenProps> = ({
+  onLogin,
+  onGoogleLogin,
+  externalError,
+}) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [googleSubmitting, setGoogleSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -31,6 +37,10 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onLogin, externalError }
         raw.includes('auth/user-not-found')
       ) {
         setErrorMsg('Email hoặc mật khẩu chưa đúng. Vui lòng kiểm tra lại.');
+      } else if (raw.includes('auth/operation-not-allowed')) {
+        setErrorMsg(
+          'Đăng nhập bằng email/mật khẩu chưa được bật trên Firebase mới. Hãy dùng nút "Đăng nhập bằng Google" bên dưới.'
+        );
       } else if (raw.includes('auth/too-many-requests')) {
         setErrorMsg('Thử đăng nhập quá nhiều lần. Vui lòng đợi ít phút.');
       } else {
@@ -41,7 +51,27 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onLogin, externalError }
     }
   };
 
+  const handleGoogleLogin = async () => {
+    setErrorMsg(null);
+    setGoogleSubmitting(true);
+    try {
+      await onGoogleLogin();
+    } catch (err) {
+      const raw = err instanceof Error ? err.message : String(err);
+      if (raw.includes('auth/popup-closed-by-user')) {
+        setErrorMsg(null);
+      } else if (raw.includes('auth/popup-blocked')) {
+        setErrorMsg('Trình duyệt đã chặn cửa sổ đăng nhập Google. Hãy cho phép popup và thử lại.');
+      } else {
+        setErrorMsg(raw);
+      }
+    } finally {
+      setGoogleSubmitting(false);
+    }
+  };
+
   const displayError = errorMsg || externalError;
+  const busy = submitting || googleSubmitting;
 
   return (
     <div className="min-h-screen bg-[#0B1220] text-[#F8FAFC] flex flex-col items-center justify-center px-4 py-8">
@@ -58,42 +88,10 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onLogin, externalError }
         </div>
 
         <ThaiKanokCard className="p-6 shadow-sm">
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="space-y-4">
             <div className="flex items-center gap-2 text-sm font-medium text-[#F8FAFC] pb-2 border-b border-[#24324A]">
               <Lock className="w-4 h-4 text-[#D4A437] shrink-0" />
               <span>Đăng nhập tài khoản đã cấp quyền</span>
-            </div>
-
-            <div className="space-y-1.5">
-              <label htmlFor="login-email" className="block text-sm font-medium text-[#F8FAFC]">
-                Email
-              </label>
-              <input
-                id="login-email"
-                type="email"
-                autoComplete="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="doanminhquan1108@gmail.com"
-                className="w-full min-h-[44px] rounded-xl bg-[#162238] border border-[#24324A] px-3.5 py-2.5 text-sm text-[#F8FAFC] placeholder:text-[#94A3B8]/60 focus:outline-none focus:border-[#D4A437] transition"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <label htmlFor="login-password" className="block text-sm font-medium text-[#F8FAFC]">
-                Mật khẩu
-              </label>
-              <input
-                id="login-password"
-                type="password"
-                autoComplete="current-password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Nhập mật khẩu Firebase của bạn"
-                className="w-full min-h-[44px] rounded-xl bg-[#162238] border border-[#24324A] px-3.5 py-2.5 text-sm text-[#F8FAFC] placeholder:text-[#94A3B8]/60 focus:outline-none focus:border-[#D4A437] transition"
-              />
             </div>
 
             {displayError && (
@@ -106,18 +104,73 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onLogin, externalError }
             )}
 
             <button
-              type="submit"
-              disabled={submitting}
-              className="w-full min-h-[48px] rounded-xl bg-[#D4A437] hover:bg-[#E5BC5E] active:scale-[0.99] disabled:opacity-60 text-[#0B1220] font-semibold text-sm flex items-center justify-center gap-2 transition"
+              type="button"
+              onClick={handleGoogleLogin}
+              disabled={busy}
+              className="w-full min-h-[48px] rounded-xl bg-[#D4A437] hover:bg-[#E5BC5E] active:scale-[0.99] disabled:opacity-60 text-[#0B1220] font-semibold text-sm flex items-center justify-center gap-2.5 transition"
             >
-              <LogIn className="w-4 h-4" />
-              <span>{submitting ? 'Đang đăng nhập...' : 'Đăng nhập'}</span>
+              <svg viewBox="0 0 24 24" className="w-4 h-4 shrink-0" aria-hidden="true">
+                <path
+                  fill="#0B1220"
+                  d="M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27 3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10 5.35 0 9.25-3.67 9.25-9.09 0-1.15-.15-1.81-.15-1.81z"
+                />
+              </svg>
+              <span>{googleSubmitting ? 'Đang mở Google...' : 'Đăng nhập bằng Google'}</span>
             </button>
+
+            <div className="flex items-center gap-3 text-[11px] uppercase tracking-wider text-[#64748B]">
+              <span className="h-px flex-1 bg-[#24324A]" />
+              <span>hoặc email</span>
+              <span className="h-px flex-1 bg-[#24324A]" />
+            </div>
+
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div className="space-y-1.5">
+                <label htmlFor="login-email" className="block text-sm font-medium text-[#F8FAFC]">
+                  Email
+                </label>
+                <input
+                  id="login-email"
+                  type="email"
+                  autoComplete="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="doanminhquan1108@gmail.com"
+                  className="w-full min-h-[44px] rounded-xl bg-[#162238] border border-[#24324A] px-3.5 py-2.5 text-sm text-[#F8FAFC] placeholder:text-[#94A3B8]/60 focus:outline-none focus:border-[#D4A437] transition"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="login-password" className="block text-sm font-medium text-[#F8FAFC]">
+                  Mật khẩu
+                </label>
+                <input
+                  id="login-password"
+                  type="password"
+                  autoComplete="current-password"
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Nhập mật khẩu Firebase của bạn"
+                  className="w-full min-h-[44px] rounded-xl bg-[#162238] border border-[#24324A] px-3.5 py-2.5 text-sm text-[#F8FAFC] placeholder:text-[#94A3B8]/60 focus:outline-none focus:border-[#D4A437] transition"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={busy}
+                className="w-full min-h-[44px] rounded-xl bg-[#162238] hover:bg-[#1E2E4A] border border-[#24324A] active:scale-[0.99] disabled:opacity-60 text-[#F8FAFC] font-medium text-sm flex items-center justify-center gap-2 transition"
+              >
+                <LogIn className="w-4 h-4 text-[#D4A437]" />
+                <span>{submitting ? 'Đang đăng nhập...' : 'Đăng nhập bằng email'}</span>
+              </button>
+            </form>
 
             <p className="text-xs text-[#94A3B8] text-center leading-relaxed pt-1">
               Ứng dụng không hỗ trợ tự đăng ký. Email ngoài danh sách cấp quyền sẽ bị từ chối.
             </p>
-          </form>
+          </div>
         </ThaiKanokCard>
       </div>
     </div>

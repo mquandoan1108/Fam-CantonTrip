@@ -89,16 +89,16 @@ export const CommunicateView: React.FC<CommunicateViewProps> = ({
 
   // Fullscreen "Đưa cho người bản xứ xem" overlay (pure white bg + black text)
   const [cardDisplay, setCardDisplay] = useState<{
-    zh: string;
-    pinyin?: string;
+    th: string;
+    pronunciation?: string;
     vi?: string;
   } | null>(null);
 
   // Custom phrase form
   const [addFormOpen, setAddFormOpen] = useState(false);
   const [newVi, setNewVi] = useState('');
-  const [newZh, setNewZh] = useState('');
-  const [newPinyin, setNewPinyin] = useState('');
+  const [newTh, setNewTh] = useState('');
+  const [newPronunciation, setNewPronunciation] = useState('');
   const [newCategory, setNewCategory] = useState<CommCategoryKey>('greetings');
 
   // Merged offline phrasebook
@@ -118,7 +118,7 @@ export const CommunicateView: React.FC<CommunicateViewProps> = ({
 
   // Tab 3: In-app browser translation + collapsible external fallback
   const [translateText, setTranslateText] = useState('');
-  const [direction, setDirection] = useState<TranslateDirection>('vi-zh');
+  const [direction, setDirection] = useState<TranslateDirection>('vi-th');
   const [reverseCheck, setReverseCheck] = useState(true);
   const [translating, setTranslating] = useState(false);
   const [translationResult, setTranslationResult] = useState<TranslateResult | null>(null);
@@ -144,8 +144,8 @@ export const CommunicateView: React.FC<CommunicateViewProps> = ({
       allMergedPhrases[0] ?? {
         id: 'fallback_hello',
         vi: 'Xin chào',
-        zh: '你好',
-        pinyin: 'nǐ hǎo',
+        th: '你好',
+        pronunciation: 'nǐ hǎo',
         category: 'greetings',
         source: 'bank',
       }
@@ -167,8 +167,8 @@ export const CommunicateView: React.FC<CommunicateViewProps> = ({
       }
       if (!q) return true;
       const viNorm = normalizeSearchText(item.vi);
-      const pyNorm = normalizeSearchText(item.pinyin);
-      const zhRaw = (item.zh || '').toLowerCase();
+      const pyNorm = normalizeSearchText(item.pronunciation);
+      const zhRaw = (item.th || '').toLowerCase();
       return viNorm.includes(q) || pyNorm.includes(q) || zhRaw.includes(q);
     });
   }, [allMergedPhrases, categoryFilter, favoriteSet, searchText]);
@@ -193,17 +193,17 @@ export const CommunicateView: React.FC<CommunicateViewProps> = ({
 
   const handleCreatePhrase = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newVi.trim() || !newZh.trim()) return;
+    if (!newVi.trim() || !newTh.trim()) return;
     onAddCustomPhrase({
       vi: newVi.trim(),
-      zh: newZh.trim(),
-      pinyin: newPinyin.trim(),
+      th: newTh.trim(),
+      pronunciation: newPronunciation.trim(),
       category: newCategory,
       machine: false,
     });
     setNewVi('');
-    setNewZh('');
-    setNewPinyin('');
+    setNewTh('');
+    setNewPronunciation('');
     setAddFormOpen(false);
   };
 
@@ -220,7 +220,7 @@ export const CommunicateView: React.FC<CommunicateViewProps> = ({
     try {
       const res = await translateInApp({
         text: trimmed,
-        direction: 'zh-vi',
+        direction: 'th-vi',
         phrases: allMergedPhrases,
         isOnline,
         azureConfig,
@@ -240,8 +240,8 @@ export const CommunicateView: React.FC<CommunicateViewProps> = ({
     if (!trimmedZh || !trimmedVi) return;
     onAddCustomPhrase({
       vi: trimmedVi,
-      zh: trimmedZh,
-      pinyin: replyTranslation.pinyin || '',
+      th: trimmedZh,
+      pronunciation: replyTranslation.pronunciation || '',
       category: replySaveCat,
       machine: replyTranslation.isMachine,
     });
@@ -261,7 +261,7 @@ export const CommunicateView: React.FC<CommunicateViewProps> = ({
         phrases: allMergedPhrases,
         isOnline,
         azureConfig,
-        reverseCheck: direction === 'vi-zh' ? reverseCheck : false,
+        reverseCheck: direction === 'vi-th' ? reverseCheck : false,
       });
       setTranslationResult(res);
       if (!res.ok && (res.code === 'NETWORK_BLOCKED' || res.code === 'TIMEOUT')) {
@@ -276,19 +276,19 @@ export const CommunicateView: React.FC<CommunicateViewProps> = ({
   const handleSaveTab3ToPhrasebook = () => {
     if (!translationResult || !translationResult.ok) return;
     const vi =
-      direction === 'vi-zh'
+      direction === 'vi-th'
         ? translateText.trim().slice(0, 160)
         : translationResult.translatedText.trim().slice(0, 160);
-    const zh =
-      direction === 'vi-zh'
+    const th =
+      direction === 'vi-th'
         ? translationResult.translatedText.trim().slice(0, 200)
         : translateText.trim().slice(0, 200);
-    if (!vi || !zh) return;
+    if (!vi || !th) return;
 
     onAddCustomPhrase({
       vi,
-      zh,
-      pinyin: translationResult.pinyin || '',
+      th,
+      pronunciation: translationResult.pronunciation || '',
       category: saveCategory,
       machine: translationResult.isMachine,
     });
@@ -538,16 +538,16 @@ export const CommunicateView: React.FC<CommunicateViewProps> = ({
                     type="text"
                     required
                     maxLength={200}
-                    value={newZh}
-                    onChange={(e) => setNewZh(e.target.value)}
+                    value={newTh}
+                    onChange={(e) => setNewTh(e.target.value)}
                     placeholder="Chữ Thái (ภาษาไทย) *"
                     className="min-h-[40px] rounded-lg bg-[#162238] border border-[#24324A] px-3 text-xs font-thai text-[#F8FAFC]"
                   />
                   <input
                     type="text"
                     maxLength={240}
-                    value={newPinyin}
-                    onChange={(e) => setNewPinyin(e.target.value)}
+                    value={newPronunciation}
+                    onChange={(e) => setNewPronunciation(e.target.value)}
                     placeholder="Phiên âm có dấu thanh (tùy chọn)"
                     className="min-h-[40px] rounded-lg bg-[#162238] border border-[#24324A] px-3 text-xs text-[#F8FAFC]"
                   />
@@ -658,10 +658,10 @@ export const CommunicateView: React.FC<CommunicateViewProps> = ({
 
                       <p className="text-sm font-semibold text-[#F8FAFC]">{item.vi}</p>
                       <p className="font-thai text-2xl font-bold text-[#F8FAFC] pt-0.5 leading-snug">
-                        {item.zh}
+                        {item.th}
                       </p>
-                      {item.pinyin && (
-                        <p className="text-xs text-[#94A3B8] italic">{item.pinyin}</p>
+                      {item.pronunciation && (
+                        <p className="text-xs text-[#94A3B8] italic">{item.pronunciation}</p>
                       )}
                       {needsWarning && !showCategorySafetyBanner && (
                         <p className="text-[11px] text-[#FBBF24] pt-0.5">
@@ -675,8 +675,8 @@ export const CommunicateView: React.FC<CommunicateViewProps> = ({
                         type="button"
                         onClick={() =>
                           setCardDisplay({
-                            zh: item.zh,
-                            pinyin: item.pinyin,
+                            th: item.th,
+                            pronunciation: item.pronunciation,
                             vi: item.vi,
                           })
                         }
@@ -696,7 +696,7 @@ export const CommunicateView: React.FC<CommunicateViewProps> = ({
                       </button>
                       <button
                         type="button"
-                        onClick={() => handleCopyText(item.zh, item.id)}
+                        onClick={() => handleCopyText(item.th, item.id)}
                         aria-label="Sao chép chữ Thái"
                         className="min-h-[40px] px-2.5 rounded-xl bg-[#162238] hover:bg-[#1C2B45] border border-[#24324A] text-xs font-medium text-[#F8FAFC] flex items-center justify-center gap-1 transition"
                       >
@@ -735,10 +735,10 @@ export const CommunicateView: React.FC<CommunicateViewProps> = ({
 
             <div className="rounded-2xl bg-[#162238] border border-[#24324A] p-4 sm:p-5 text-center space-y-2">
               <p className="font-thai text-3xl sm:text-5xl font-bold text-[#F8FAFC] leading-snug">
-                {selectedPhrase.zh}
+                {selectedPhrase.th}
               </p>
-              {selectedPhrase.pinyin && (
-                <p className="text-sm text-[#D4A437] font-medium">{selectedPhrase.pinyin}</p>
+              {selectedPhrase.pronunciation && (
+                <p className="text-sm text-[#D4A437] font-medium">{selectedPhrase.pronunciation}</p>
               )}
               <p className="text-xs text-[#94A3B8]">{selectedPhrase.vi}</p>
             </div>
@@ -747,8 +747,8 @@ export const CommunicateView: React.FC<CommunicateViewProps> = ({
               type="button"
               onClick={() =>
                 setCardDisplay({
-                  zh: selectedPhrase.zh,
-                  pinyin: selectedPhrase.pinyin,
+                  th: selectedPhrase.th,
+                  pronunciation: selectedPhrase.pronunciation,
                   vi: selectedPhrase.vi,
                 })
               }
@@ -859,8 +859,8 @@ export const CommunicateView: React.FC<CommunicateViewProps> = ({
                 <p className="text-base font-bold text-[#F8FAFC]">
                   {replyTranslation.translatedText}
                 </p>
-                {replyTranslation.pinyin && (
-                  <p className="text-xs text-[#94A3B8] italic">{replyTranslation.pinyin}</p>
+                {replyTranslation.pronunciation && (
+                  <p className="text-xs text-[#94A3B8] italic">{replyTranslation.pronunciation}</p>
                 )}
 
                 {replyTranslation.source !== 'phrasebook' && (
@@ -930,11 +930,11 @@ export const CommunicateView: React.FC<CommunicateViewProps> = ({
                 <button
                   type="button"
                   onClick={() => {
-                    setDirection('vi-zh');
+                    setDirection('vi-th');
                     setTranslationResult(null);
                   }}
                   className={`min-h-[38px] px-3 rounded-lg text-xs font-semibold transition ${
-                    direction === 'vi-zh'
+                    direction === 'vi-th'
                       ? 'bg-[#D4A437] text-[#0B1220]'
                       : 'text-[#94A3B8] hover:text-[#F8FAFC]'
                   }`}
@@ -944,11 +944,11 @@ export const CommunicateView: React.FC<CommunicateViewProps> = ({
                 <button
                   type="button"
                   onClick={() => {
-                    setDirection('zh-vi');
+                    setDirection('th-vi');
                     setTranslationResult(null);
                   }}
                   className={`min-h-[38px] px-3 rounded-lg text-xs font-semibold transition ${
-                    direction === 'zh-vi'
+                    direction === 'th-vi'
                       ? 'bg-[#D4A437] text-[#0B1220]'
                       : 'text-[#94A3B8] hover:text-[#F8FAFC]'
                   }`}
@@ -960,7 +960,7 @@ export const CommunicateView: React.FC<CommunicateViewProps> = ({
               <button
                 type="button"
                 onClick={() => {
-                  setDirection((d) => (d === 'vi-zh' ? 'zh-vi' : 'vi-zh'));
+                  setDirection((d) => (d === 'vi-th' ? 'th-vi' : 'vi-th'));
                   setTranslationResult(null);
                 }}
                 aria-label="Đảo chiều dịch"
@@ -991,7 +991,7 @@ export const CommunicateView: React.FC<CommunicateViewProps> = ({
                     setSavedToPhrases(false);
                   }}
                   placeholder={
-                    direction === 'vi-zh'
+                    direction === 'vi-th'
                       ? 'Ví dụ: Tôi không ăn cay, làm ơn cho ít muối...'
                       : 'Dán chữ Trung cần dịch nghĩa tiếng Việt...'
                   }
@@ -999,7 +999,7 @@ export const CommunicateView: React.FC<CommunicateViewProps> = ({
                 />
               </div>
 
-              {direction === 'vi-zh' && (
+              {direction === 'vi-th' && (
                 <div className="rounded-xl bg-[#162238] border border-[#24324A] px-3 py-2 flex flex-wrap items-center justify-between gap-2">
                   <label className="flex items-center gap-2 text-xs font-medium text-[#F8FAFC] cursor-pointer">
                     <input
@@ -1103,16 +1103,16 @@ export const CommunicateView: React.FC<CommunicateViewProps> = ({
                 <div className="space-y-1.5">
                   <p
                     className={
-                      direction === 'vi-zh'
+                      direction === 'vi-th'
                         ? 'font-thai text-3xl sm:text-4xl font-bold text-[#F8FAFC] leading-snug break-words select-all'
                         : 'text-xl sm:text-2xl font-bold text-[#F8FAFC] leading-snug break-words select-all'
                     }
                   >
                     {translationResult.translatedText}
                   </p>
-                  {translationResult.pinyin && (
+                  {translationResult.pronunciation && (
                     <p className="text-sm text-[#D4A437] font-medium">
-                      {translationResult.pinyin}
+                      {translationResult.pronunciation}
                     </p>
                   )}
                   {translationResult.backTranslation && (
@@ -1134,16 +1134,16 @@ export const CommunicateView: React.FC<CommunicateViewProps> = ({
                     type="button"
                     onClick={() => {
                       const zhForCard =
-                        direction === 'vi-zh'
+                        direction === 'vi-th'
                           ? translationResult.translatedText
                           : translateText.trim();
                       const viForCard =
-                        direction === 'vi-zh'
+                        direction === 'vi-th'
                           ? translateText.trim()
                           : translationResult.translatedText;
                       setCardDisplay({
-                        zh: zhForCard,
-                        pinyin: translationResult.pinyin,
+                        th: zhForCard,
+                        pronunciation: translationResult.pronunciation,
                         vi: viForCard,
                       });
                     }}
@@ -1347,11 +1347,11 @@ export const CommunicateView: React.FC<CommunicateViewProps> = ({
         >
           <div className="max-w-3xl w-full space-y-6">
             <p className="font-thai text-4xl sm:text-6xl font-bold text-black leading-snug break-words select-text">
-              {cardDisplay.zh}
+              {cardDisplay.th}
             </p>
-            {cardDisplay.pinyin && (
+            {cardDisplay.pronunciation && (
               <p className="text-base sm:text-xl text-black/80 font-medium">
-                {cardDisplay.pinyin}
+                {cardDisplay.pronunciation}
               </p>
             )}
             {cardDisplay.vi && (

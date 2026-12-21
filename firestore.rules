@@ -68,10 +68,11 @@ service cloud.firestore {
     }
 
     function isValidTripSettings(data) {
-      return data.keys().hasAll(['startDate', 'fxCnyVnd', 'fxUpdatedAt', 'budgetTarget', 'budgetCap', 'createdBy', 'updatedBy', 'updatedAt'])
-        && data.keys().hasOnly(['startDate', 'fxCnyVnd', 'fxUpdatedAt', 'budgetTarget', 'budgetCap', 'flightProviders', 'hotelProviders', 'azureEnabled', 'azureKey', 'azureRegion', 'createdBy', 'updatedBy', 'updatedAt'])
+      return data.keys().hasAll(['startDate', 'fxThbVnd', 'fxUpdatedAt', 'budgetTarget', 'budgetCap', 'createdBy', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['startDate', 'durationNights', 'fxThbVnd', 'fxUpdatedAt', 'budgetTarget', 'budgetCap', 'flightProviders', 'hotelProviders', 'azureEnabled', 'azureKey', 'azureRegion', 'createdBy', 'updatedBy', 'updatedAt'])
         && data.startDate is string && data.startDate.size() == 10 && data.startDate.matches('^\\d{4}-\\d{2}-\\d{2}$')
-        && data.fxCnyVnd is number && data.fxCnyVnd > 0 && data.fxCnyVnd <= 100000
+        && (!('durationNights' in data) || (data.durationNights is number && data.durationNights >= 1 && data.durationNights <= 30))
+        && data.fxThbVnd is number && data.fxThbVnd > 0 && data.fxThbVnd <= 100000
         && data.fxUpdatedAt is number && data.fxUpdatedAt >= 0
         && data.budgetTarget is number && data.budgetTarget > 0 && data.budgetTarget <= 1000000000
         && data.budgetCap is number && data.budgetCap >= data.budgetTarget && data.budgetCap <= 1000000000
@@ -95,10 +96,11 @@ service cloud.firestore {
 
     function isValidBudgetLine(data) {
       return data.keys().hasAll(['categoryKey', 'label', 'plannedVND', 'order', 'createdBy', 'updatedBy', 'updatedAt'])
-        && data.keys().hasOnly(['categoryKey', 'label', 'plannedVND', 'order', 'createdBy', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['categoryKey', 'label', 'plannedVND', 'capVND', 'order', 'createdBy', 'updatedBy', 'updatedAt'])
         && isValidCategoryKey(data.categoryKey)
         && data.label is string && data.label.size() >= 1 && data.label.size() <= 80
         && data.plannedVND is number && data.plannedVND >= 0 && data.plannedVND <= 500000000
+        && (!('capVND' in data) || (data.capVND is number && data.capVND >= 0 && data.capVND <= 500000000))
         && data.order is number && data.order >= 0 && data.order <= 100;
     }
 
@@ -108,7 +110,7 @@ service cloud.firestore {
         && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
         && isValidCategoryKey(data.category)
         && data.amount is number && data.amount > 0 && data.amount <= 500000000
-        && data.currency is string && data.currency in ['THB', 'VND', 'CNY']
+        && data.currency is string && data.currency in ['THB', 'VND']
         && data.fxRateUsed is number && data.fxRateUsed > 0 && data.fxRateUsed <= 100000
         && data.amountVND is number && data.amountVND > 0 && data.amountVND <= 500000000
         && isActor(data.paidBy)
@@ -119,7 +121,7 @@ service cloud.firestore {
     function isValidItineraryDay(data) {
       return data.keys().hasAll(['dayNumber', 'title', 'summary', 'stops', 'createdBy', 'updatedBy', 'updatedAt'])
         && data.keys().hasOnly(['dayNumber', 'title', 'summary', 'stops', 'createdBy', 'updatedBy', 'updatedAt'])
-        && data.dayNumber is number && data.dayNumber >= 1 && data.dayNumber <= 5
+        && data.dayNumber is number && data.dayNumber >= 1 && data.dayNumber <= 30
         && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
         && data.summary is string && data.summary.size() <= 240
         && data.stops is list && data.stops.size() <= 25
@@ -141,12 +143,12 @@ service cloud.firestore {
     }
 
     function isValidPlace(data) {
-      return data.keys().hasAll(['name', 'nameZh', 'address', 'addressZh', 'category', 'priceNote', 'hours', 'rating', 'source', 'verified', 'done', 'createdBy', 'updatedBy', 'updatedAt'])
-        && data.keys().hasOnly(['name', 'nameZh', 'address', 'addressZh', 'category', 'priceNote', 'hours', 'rating', 'source', 'verified', 'done', 'createdBy', 'updatedBy', 'updatedAt'])
+      return data.keys().hasAll(['name', 'nameTh', 'address', 'addressTh', 'category', 'priceNote', 'hours', 'rating', 'source', 'verified', 'done', 'createdBy', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['name', 'nameTh', 'address', 'addressTh', 'category', 'priceNote', 'hours', 'rating', 'source', 'verified', 'done', 'createdBy', 'updatedBy', 'updatedAt'])
         && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
-        && data.nameZh is string && data.nameZh.size() <= 120
+        && data.nameTh is string && data.nameTh.size() <= 120
         && data.address is string && data.address.size() <= 200
-        && data.addressZh is string && data.addressZh.size() <= 200
+        && data.addressTh is string && data.addressTh.size() <= 200
         && data.category is string && data.category in ['eat', 'sight', 'hotel']
         && data.priceNote is string && data.priceNote.size() <= 120
         && data.hours is string && data.hours.size() <= 120
@@ -219,12 +221,12 @@ service cloud.firestore {
     }
 
     function isValidHotelQuote(data) {
-      return data.keys().hasAll(['name', 'area', 'distanceKm', 'pricePerNightCNY', 'nights', 'rating', 'ratingSource', 'reviewCount', 'platform', 'cancellationPolicy', 'breakfastIncluded', 'link', 'note', 'verified', 'userEntered', 'foundAt', 'priceHistory', 'createdBy', 'updatedBy', 'updatedAt'])
-        && data.keys().hasOnly(['name', 'area', 'distanceKm', 'pricePerNightCNY', 'nights', 'rating', 'ratingSource', 'reviewCount', 'platform', 'cancellationPolicy', 'breakfastIncluded', 'link', 'note', 'verified', 'userEntered', 'foundAt', 'priceHistory', 'createdBy', 'updatedBy', 'updatedAt'])
+      return data.keys().hasAll(['name', 'area', 'distanceKm', 'pricePerNightTHB', 'nights', 'rating', 'ratingSource', 'reviewCount', 'platform', 'cancellationPolicy', 'breakfastIncluded', 'link', 'note', 'verified', 'userEntered', 'foundAt', 'priceHistory', 'createdBy', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['name', 'area', 'distanceKm', 'pricePerNightTHB', 'nights', 'rating', 'ratingSource', 'reviewCount', 'platform', 'cancellationPolicy', 'breakfastIncluded', 'link', 'note', 'verified', 'userEntered', 'foundAt', 'priceHistory', 'createdBy', 'updatedBy', 'updatedAt'])
         && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
         && data.area is string && data.area.size() <= 120
         && data.distanceKm is number && data.distanceKm >= 0 && data.distanceKm <= 200
-        && data.pricePerNightCNY is number && data.pricePerNightCNY >= 0 && data.pricePerNightCNY <= 100000
+        && data.pricePerNightTHB is number && data.pricePerNightTHB >= 0 && data.pricePerNightTHB <= 100000
         && data.nights is number && data.nights >= 1 && data.nights <= 30
         && data.rating is string && data.rating.size() <= 40
         && data.ratingSource is string && data.ratingSource.size() <= 80
@@ -240,9 +242,9 @@ service cloud.firestore {
         && data.priceHistory is list && data.priceHistory.size() <= 50
         && (data.priceHistory.size() == 0 || (
           data.priceHistory[0] is map
-          && data.priceHistory[0].keys().hasAll(['pricePerNightCNY', 'fxRate', 'totalVND', 'recordedAt', 'platform'])
-          && data.priceHistory[0].keys().hasOnly(['pricePerNightCNY', 'fxRate', 'totalVND', 'recordedAt', 'platform'])
-          && data.priceHistory[0].pricePerNightCNY is number && data.priceHistory[0].pricePerNightCNY >= 0 && data.priceHistory[0].pricePerNightCNY <= 100000
+          && data.priceHistory[0].keys().hasAll(['pricePerNightTHB', 'fxRate', 'totalVND', 'recordedAt', 'platform'])
+          && data.priceHistory[0].keys().hasOnly(['pricePerNightTHB', 'fxRate', 'totalVND', 'recordedAt', 'platform'])
+          && data.priceHistory[0].pricePerNightTHB is number && data.priceHistory[0].pricePerNightTHB >= 0 && data.priceHistory[0].pricePerNightTHB <= 100000
           && data.priceHistory[0].fxRate is number && data.priceHistory[0].fxRate > 0 && data.priceHistory[0].fxRate <= 100000
           && data.priceHistory[0].totalVND is number && data.priceHistory[0].totalVND >= 0 && data.priceHistory[0].totalVND <= 500000000
           && data.priceHistory[0].recordedAt is number && data.priceHistory[0].recordedAt > 0
@@ -251,41 +253,41 @@ service cloud.firestore {
     }
 
     function isValidUserPhrase(data) {
-      return data.keys().hasAll(['vi', 'zh', 'pinyin', 'category', 'createdBy', 'updatedBy', 'updatedAt'])
-        && data.keys().hasOnly(['vi', 'zh', 'pinyin', 'category', 'machine', 'createdBy', 'updatedBy', 'updatedAt'])
+      return data.keys().hasAll(['vi', 'th', 'pronunciation', 'category', 'createdBy', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['vi', 'th', 'pronunciation', 'category', 'machine', 'createdBy', 'updatedBy', 'updatedAt'])
         && data.vi is string && data.vi.size() >= 1 && data.vi.size() <= 160
-        && data.zh is string && data.zh.size() >= 1 && data.zh.size() <= 200
-        && data.pinyin is string && data.pinyin.size() <= 240
+        && data.th is string && data.th.size() >= 1 && data.th.size() <= 200
+        && data.pronunciation is string && data.pronunciation.size() <= 240
         && data.category is string && data.category in ['greetings', 'dining', 'shopping', 'taxi', 'hotel', 'payment', 'emergency', 'directions']
         && (!('machine' in data) || data.machine is bool);
     }
 
-    match /trips/gz2027/settings/{settingId} {
+    match /trips/bangkok2027/settings/{settingId} {
       allow get: if isAllowedCouple() && isValidId(settingId);
       allow list: if isAllowedCouple();
       allow create: if isAllowedCouple() && settingId == 'main' && isValidTripSettings(incoming()) && isValidAuditOnCreate(incoming());
       allow update: if isAllowedCouple() && settingId == 'main' && isValidTripSettings(incoming()) && isValidAuditOnUpdate(incoming())
-        && incoming().diff(existing()).affectedKeys().hasOnly(['startDate', 'fxCnyVnd', 'fxUpdatedAt', 'budgetTarget', 'budgetCap', 'flightProviders', 'hotelProviders', 'azureEnabled', 'azureKey', 'azureRegion', 'updatedBy', 'updatedAt']);
+        && incoming().diff(existing()).affectedKeys().hasOnly(['startDate', 'durationNights', 'fxThbVnd', 'fxUpdatedAt', 'budgetTarget', 'budgetCap', 'flightProviders', 'hotelProviders', 'azureEnabled', 'azureKey', 'azureRegion', 'updatedBy', 'updatedAt']);
       allow delete: if false;
     }
 
-    match /trips/gz2027/meta/{metaId} {
+    match /trips/bangkok2027/meta/{metaId} {
       allow get: if isAllowedCouple() && isValidId(metaId);
       allow list: if false;
       allow create: if isAllowedCouple() && metaId in ['seed', 'seedLookup'] && isValidSeedMeta(incoming()) && isValidAuditOnCreate(incoming());
       allow update, delete: if false;
     }
 
-    match /trips/gz2027/budgetLines/{budgetId} {
+    match /trips/bangkok2027/budgetLines/{budgetId} {
       allow get: if isAllowedCouple() && isValidId(budgetId);
       allow list: if isAllowedCouple();
       allow create: if isAllowedCouple() && isValidId(budgetId) && isValidBudgetLine(incoming()) && isValidAuditOnCreate(incoming());
       allow update: if isAllowedCouple() && isValidId(budgetId) && isValidBudgetLine(incoming()) && isValidAuditOnUpdate(incoming())
-        && incoming().diff(existing()).affectedKeys().hasOnly(['label', 'plannedVND', 'order', 'updatedBy', 'updatedAt']);
+        && incoming().diff(existing()).affectedKeys().hasOnly(['label', 'plannedVND', 'capVND', 'order', 'updatedBy', 'updatedAt']);
       allow delete: if isAllowedCouple() && isValidId(budgetId);
     }
 
-    match /trips/gz2027/expenses/{expenseId} {
+    match /trips/bangkok2027/expenses/{expenseId} {
       allow get: if isAllowedCouple() && isValidId(expenseId);
       allow list: if isAllowedCouple();
       allow create: if isAllowedCouple() && isValidId(expenseId) && isValidExpense(incoming()) && isValidAuditOnCreate(incoming());
@@ -294,16 +296,16 @@ service cloud.firestore {
       allow delete: if isAllowedCouple() && isValidId(expenseId);
     }
 
-    match /trips/gz2027/itineraryDays/{dayId} {
+    match /trips/bangkok2027/itineraryDays/{dayId} {
       allow get: if isAllowedCouple() && isValidId(dayId);
       allow list: if isAllowedCouple();
       allow create: if isAllowedCouple() && isValidId(dayId) && isValidItineraryDay(incoming()) && isValidAuditOnCreate(incoming());
       allow update: if isAllowedCouple() && isValidId(dayId) && isValidItineraryDay(incoming()) && isValidAuditOnUpdate(incoming())
         && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'summary', 'stops', 'updatedBy', 'updatedAt']);
-      allow delete: if false;
+      allow delete: if isAllowedCouple() && isValidId(dayId);
     }
 
-    match /trips/gz2027/bookings/{bookingId} {
+    match /trips/bangkok2027/bookings/{bookingId} {
       allow get: if isAllowedCouple() && isValidId(bookingId);
       allow list: if isAllowedCouple();
       allow create: if isAllowedCouple() && isValidId(bookingId) && isValidBooking(incoming()) && isValidAuditOnCreate(incoming());
@@ -312,16 +314,16 @@ service cloud.firestore {
       allow delete: if isAllowedCouple() && isValidId(bookingId);
     }
 
-    match /trips/gz2027/places/{placeId} {
+    match /trips/bangkok2027/places/{placeId} {
       allow get: if isAllowedCouple() && isValidId(placeId);
       allow list: if isAllowedCouple();
       allow create: if isAllowedCouple() && isValidId(placeId) && isValidPlace(incoming()) && isValidAuditOnCreate(incoming());
       allow update: if isAllowedCouple() && isValidId(placeId) && isValidPlace(incoming()) && isValidAuditOnUpdate(incoming())
-        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'nameZh', 'address', 'addressZh', 'category', 'priceNote', 'hours', 'rating', 'source', 'verified', 'done', 'updatedBy', 'updatedAt']);
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'nameTh', 'address', 'addressTh', 'category', 'priceNote', 'hours', 'rating', 'source', 'verified', 'done', 'updatedBy', 'updatedAt']);
       allow delete: if isAllowedCouple() && isValidId(placeId);
     }
 
-    match /trips/gz2027/checklist/{itemId} {
+    match /trips/bangkok2027/checklist/{itemId} {
       allow get: if isAllowedCouple() && isValidId(itemId);
       allow list: if isAllowedCouple();
       allow create: if isAllowedCouple() && isValidId(itemId) && isValidChecklistItem(incoming()) && isValidAuditOnCreate(incoming());
@@ -330,7 +332,7 @@ service cloud.firestore {
       allow delete: if isAllowedCouple() && isValidId(itemId);
     }
 
-    match /trips/gz2027/notes/{noteId} {
+    match /trips/bangkok2027/notes/{noteId} {
       allow get: if isAllowedCouple() && isValidId(noteId);
       allow list: if isAllowedCouple();
       allow create: if isAllowedCouple() && isValidId(noteId) && isValidTripNote(incoming()) && isValidAuditOnCreate(incoming());
@@ -339,14 +341,14 @@ service cloud.firestore {
       allow delete: if isAllowedCouple() && isValidId(noteId);
     }
 
-    match /trips/gz2027/activityLog/{logId} {
+    match /trips/bangkok2027/activityLog/{logId} {
       allow get: if isAllowedCouple() && isValidId(logId);
       allow list: if isAllowedCouple();
       allow create: if isAllowedCouple() && isValidId(logId) && isValidActivityLog(incoming()) && isValidAuditOnCreate(incoming());
       allow update, delete: if false;
     }
 
-    match /trips/gz2027/flightQuotes/{quoteId} {
+    match /trips/bangkok2027/flightQuotes/{quoteId} {
       allow get: if isAllowedCouple() && isValidId(quoteId);
       allow list: if isAllowedCouple();
       allow create: if isAllowedCouple() && isValidId(quoteId) && isValidFlightQuote(incoming()) && isValidAuditOnCreate(incoming());
@@ -355,21 +357,21 @@ service cloud.firestore {
       allow delete: if isAllowedCouple() && isValidId(quoteId);
     }
 
-    match /trips/gz2027/hotelQuotes/{quoteId} {
+    match /trips/bangkok2027/hotelQuotes/{quoteId} {
       allow get: if isAllowedCouple() && isValidId(quoteId);
       allow list: if isAllowedCouple();
       allow create: if isAllowedCouple() && isValidId(quoteId) && isValidHotelQuote(incoming()) && isValidAuditOnCreate(incoming());
       allow update: if isAllowedCouple() && isValidId(quoteId) && isValidHotelQuote(incoming()) && isValidAuditOnUpdate(incoming())
-        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'area', 'distanceKm', 'pricePerNightCNY', 'nights', 'rating', 'ratingSource', 'reviewCount', 'platform', 'cancellationPolicy', 'breakfastIncluded', 'link', 'note', 'verified', 'userEntered', 'foundAt', 'priceHistory', 'updatedBy', 'updatedAt']);
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'area', 'distanceKm', 'pricePerNightTHB', 'nights', 'rating', 'ratingSource', 'reviewCount', 'platform', 'cancellationPolicy', 'breakfastIncluded', 'link', 'note', 'verified', 'userEntered', 'foundAt', 'priceHistory', 'updatedBy', 'updatedAt']);
       allow delete: if isAllowedCouple() && isValidId(quoteId);
     }
 
-    match /trips/gz2027/phrases/{phraseId} {
+    match /trips/bangkok2027/phrases/{phraseId} {
       allow get: if isAllowedCouple() && isValidId(phraseId);
       allow list: if isAllowedCouple();
       allow create: if isAllowedCouple() && isValidId(phraseId) && isValidUserPhrase(incoming()) && isValidAuditOnCreate(incoming());
       allow update: if isAllowedCouple() && isValidId(phraseId) && isValidUserPhrase(incoming()) && isValidAuditOnUpdate(incoming())
-        && incoming().diff(existing()).affectedKeys().hasOnly(['vi', 'zh', 'pinyin', 'category', 'machine', 'updatedBy', 'updatedAt']);
+        && incoming().diff(existing()).affectedKeys().hasOnly(['vi', 'th', 'pronunciation', 'category', 'machine', 'updatedBy', 'updatedAt']);
       allow delete: if isAllowedCouple() && isValidId(phraseId);
     }
   }
