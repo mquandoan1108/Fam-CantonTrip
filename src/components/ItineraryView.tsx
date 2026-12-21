@@ -3,7 +3,7 @@ import { CheckCircle2, Circle, Edit3, MapPin, Plus, Trash2, X } from 'lucide-rea
 import { addDaysISO, formatDateVN } from '../lib/formatters';
 import type { ItineraryDay, ItineraryStop, Place, TripSettings } from '../types/trip';
 import type { AddressCardData } from './AddressCardModal';
-import { LingnanCard } from './LingnanMotifs';
+import { ThaiKanokCard } from './BangkokMotifs';
 
 interface ItineraryViewProps {
   settings: TripSettings;
@@ -146,13 +146,13 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
         const doneCount = day.stops.filter((s) => s.done).length;
 
         return (
-          <LingnanCard key={day.id} className="p-4 sm:p-5 space-y-3">
-            <div className="flex flex-wrap items-start justify-between gap-2 pb-2.5 border-b border-[#E7E2D8]">
+          <ThaiKanokCard key={day.id} className="p-4 sm:p-5 space-y-3">
+            <div className="flex flex-wrap items-start justify-between gap-2 pb-2.5 border-b border-[#24324A]">
               <div>
-                <p className="text-xs font-medium text-[#C8102E] tabular-nums">
+                <p className="text-xs font-medium text-[#D4A437] tabular-nums">
                   Ngày {day.dayNumber} · {dayDate} · {doneCount}/{day.stops.length} điểm xong
                 </p>
-                <h3 className="font-serif-display text-lg font-bold text-[#1C1917] mt-0.5">
+                <h3 className="font-serif-display text-lg font-bold text-[#F8FAFC] mt-0.5">
                   {day.title}
                 </h3>
               </div>
@@ -160,19 +160,19 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
                 type="button"
                 onClick={() => openAddModal(day)}
                 disabled={day.stops.length >= 25}
-                className="min-h-[44px] px-3 rounded-xl bg-[#FAF8F5] hover:bg-[#F3EFE6] border border-[#E7E2D8] text-xs font-semibold text-[#1C1917] flex items-center gap-1.5 shrink-0 transition"
+                className="min-h-[44px] px-3 rounded-xl bg-[#162238] hover:bg-[#1C2B45] border border-[#24324A] text-xs font-semibold text-[#F8FAFC] flex items-center gap-1.5 shrink-0 transition"
               >
-                <Plus className="w-4 h-4 text-[#C8102E]" />
+                <Plus className="w-4 h-4 text-[#D4A437]" />
                 <span>Thêm điểm</span>
               </button>
             </div>
 
-            {day.summary && <p className="text-xs text-[#6B6560]">{day.summary}</p>}
+            {day.summary && <p className="text-xs text-[#94A3B8]">{day.summary}</p>}
 
             {day.stops.length === 0 ? (
-              <p className="text-sm text-[#6B6560] py-2">Chưa có lịch trình chi tiết cho ngày này.</p>
+              <p className="text-sm text-[#94A3B8] py-2">Chưa có lịch trình chi tiết cho ngày này.</p>
             ) : (
-              <ul className="divide-y divide-[#E7E2D8]">
+              <ul className="divide-y divide-[#24324A]">
                 {day.stops.map((stop) => {
                   const linkedPlace = stop.placeId ? placeMap.get(stop.placeId) : undefined;
                   return (
@@ -184,26 +184,26 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
                         className="min-w-[44px] min-h-[44px] -ml-2 -mt-1.5 flex items-center justify-center shrink-0"
                       >
                         {stop.done ? (
-                          <CheckCircle2 className="w-5 h-5 text-[#15805B]" />
+                          <CheckCircle2 className="w-5 h-5 text-[#2BA68A]" />
                         ) : (
-                          <Circle className="w-5 h-5 text-[#C8102E]" />
+                          <Circle className="w-5 h-5 text-[#D4A437]" />
                         )}
                       </button>
 
                       <div className="flex-1 min-w-0">
-                        <p className="text-xs text-[#6B6560] tabular-nums">
-                          <span className="font-semibold text-[#C8102E]">{stop.time}</span>
+                        <p className="text-xs text-[#94A3B8] tabular-nums">
+                          <span className="font-semibold text-[#D4A437]">{stop.time}</span>
                           {stop.hours ? ` · ${stop.hours}` : ''}
                           {stop.priceNote ? ` · ${stop.priceNote}` : ''}
                         </p>
                         <p
                           className={`text-sm font-semibold mt-0.5 ${
-                            stop.done ? 'line-through text-[#6B6560]' : 'text-[#1C1917]'
+                            stop.done ? 'line-through text-[#94A3B8]' : 'text-[#F8FAFC]'
                           }`}
                         >
                           {stop.title}
                         </p>
-                        {stop.note && <p className="text-xs text-[#6B6560] mt-0.5">{stop.note}</p>}
+                        {stop.note && <p className="text-xs text-[#94A3B8] mt-0.5">{stop.note}</p>}
                       </div>
 
                       <div className="flex items-center shrink-0">
@@ -221,7 +221,7 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
                               })
                             }
                             aria-label="Mở thẻ địa chỉ"
-                            className="min-w-[44px] min-h-[44px] rounded-lg text-[#C8102E] hover:bg-[#FAF8F5] flex items-center justify-center transition"
+                            className="min-w-[44px] min-h-[44px] rounded-lg text-[#D4A437] hover:bg-[#1C2B45] flex items-center justify-center transition"
                           >
                             <MapPin className="w-4 h-4" />
                           </button>
@@ -230,7 +230,7 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
                           type="button"
                           onClick={() => openEditModal(day, stop)}
                           aria-label="Sửa điểm"
-                          className="min-w-[44px] min-h-[44px] rounded-lg text-[#6B6560] hover:text-[#1C1917] hover:bg-[#FAF8F5] flex items-center justify-center transition"
+                          className="min-w-[44px] min-h-[44px] rounded-lg text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-[#1C2B45] flex items-center justify-center transition"
                         >
                           <Edit3 className="w-4 h-4" />
                         </button>
@@ -238,7 +238,7 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
                           type="button"
                           onClick={() => handleDelete(day, stop)}
                           aria-label="Xóa điểm"
-                          className="min-w-[44px] min-h-[44px] rounded-lg text-[#6B6560] hover:text-[#C8102E] hover:bg-[#FAF8F5] flex items-center justify-center transition"
+                          className="min-w-[44px] min-h-[44px] rounded-lg text-[#94A3B8] hover:text-[#F87171] hover:bg-[#1C2B45] flex items-center justify-center transition"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -248,20 +248,20 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
                 })}
               </ul>
             )}
-          </LingnanCard>
+          </ThaiKanokCard>
         );
       })}
 
       {/* Add/Edit Stop Modal */}
       {editingDay && (
         <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40 backdrop-blur-[2px] p-0 sm:p-4"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-[2px] p-0 sm:p-4"
           role="dialog"
           aria-modal="true"
         >
-          <LingnanCard className="w-full sm:max-w-md rounded-b-none sm:rounded-2xl p-5 space-y-4 max-h-[90vh] overflow-y-auto shadow-xl">
+          <ThaiKanokCard className="w-full sm:max-w-md rounded-b-none sm:rounded-2xl p-5 space-y-4 max-h-[90vh] overflow-y-auto shadow-xl">
             <div className="flex items-center justify-between">
-              <h3 className="font-serif-display text-lg font-bold text-[#1C1917]">
+              <h3 className="font-serif-display text-lg font-bold text-[#F8FAFC]">
                 {editingStop
                   ? `Sửa điểm · Ngày ${editingDay.dayNumber}`
                   : `Thêm điểm · Ngày ${editingDay.dayNumber}`}
@@ -270,7 +270,7 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
                 type="button"
                 onClick={() => setEditingDay(null)}
                 aria-label="Đóng"
-                className="min-w-[44px] min-h-[44px] rounded-xl bg-[#F3EFE6] text-[#1C1917] flex items-center justify-center"
+                className="min-w-[44px] min-h-[44px] rounded-xl bg-[#1C2B45] text-[#F8FAFC] flex items-center justify-center"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -279,7 +279,7 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
             <form onSubmit={handleSaveStop} className="space-y-3">
               <div className="grid grid-cols-3 gap-2">
                 <div>
-                  <label htmlFor="stop-time" className="block text-xs text-[#6B6560] mb-1">
+                  <label htmlFor="stop-time" className="block text-xs text-[#94A3B8] mb-1">
                     Giờ dự kiến
                   </label>
                   <input
@@ -289,18 +289,18 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
                     value={time}
                     onChange={(e) => setTime(e.target.value)}
                     placeholder="09:00"
-                    className="w-full min-h-[44px] rounded-xl bg-[#FAF8F5] border border-[#E7E2D8] px-3 text-sm text-[#1C1917] focus:outline-none focus:border-[#C8102E]"
+                    className="w-full min-h-[44px] rounded-xl bg-[#162238] border border-[#24324A] px-3 text-sm text-[#F8FAFC] focus:outline-none focus:border-[#D4A437]"
                   />
                 </div>
                 <div className="col-span-2">
-                  <label htmlFor="stop-place" className="block text-xs text-[#6B6560] mb-1">
+                  <label htmlFor="stop-place" className="block text-xs text-[#94A3B8] mb-1">
                     Liên kết địa điểm (tùy chọn)
                   </label>
                   <select
                     id="stop-place"
                     value={placeId}
                     onChange={(e) => handleSelectPlace(e.target.value)}
-                    className="w-full min-h-[44px] rounded-xl bg-[#FAF8F5] border border-[#E7E2D8] px-3 text-sm text-[#1C1917] focus:outline-none focus:border-[#C8102E]"
+                    className="w-full min-h-[44px] rounded-xl bg-[#162238] border border-[#24324A] px-3 text-sm text-[#F8FAFC] focus:outline-none focus:border-[#D4A437]"
                   >
                     <option value="">-- Tự nhập --</option>
                     {places.map((p) => (
@@ -313,7 +313,7 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
               </div>
 
               <div>
-                <label htmlFor="stop-title" className="block text-xs text-[#6B6560] mb-1">
+                <label htmlFor="stop-title" className="block text-xs text-[#94A3B8] mb-1">
                   Tên hoạt động / điểm đến *
                 </label>
                 <input
@@ -323,14 +323,14 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
                   maxLength={120}
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder="Ví dụ: Uống trà chiều Tao Tao Ju"
-                  className="w-full min-h-[44px] rounded-xl bg-[#FAF8F5] border border-[#E7E2D8] px-3 text-sm text-[#1C1917] focus:outline-none focus:border-[#C8102E]"
+                  placeholder="Ví dụ: Tham quan Grand Palace"
+                  className="w-full min-h-[44px] rounded-xl bg-[#162238] border border-[#24324A] px-3 text-sm text-[#F8FAFC] focus:outline-none focus:border-[#D4A437]"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label htmlFor="stop-hours" className="block text-xs text-[#6B6560] mb-1">
+                  <label htmlFor="stop-hours" className="block text-xs text-[#94A3B8] mb-1">
                     Giờ mở cửa
                   </label>
                   <input
@@ -340,11 +340,11 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
                     value={hours}
                     onChange={(e) => setHours(e.target.value)}
                     placeholder="07:00–22:00"
-                    className="w-full min-h-[44px] rounded-xl bg-[#FAF8F5] border border-[#E7E2D8] px-3 text-sm text-[#1C1917] focus:outline-none focus:border-[#C8102E]"
+                    className="w-full min-h-[44px] rounded-xl bg-[#162238] border border-[#24324A] px-3 text-sm text-[#F8FAFC] focus:outline-none focus:border-[#D4A437]"
                   />
                 </div>
                 <div>
-                  <label htmlFor="stop-price" className="block text-xs text-[#6B6560] mb-1">
+                  <label htmlFor="stop-price" className="block text-xs text-[#94A3B8] mb-1">
                     Chi phí dự kiến
                   </label>
                   <input
@@ -353,14 +353,14 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
                     maxLength={100}
                     value={priceNote}
                     onChange={(e) => setPriceNote(e.target.value)}
-                    placeholder="50–100 CNY"
-                    className="w-full min-h-[44px] rounded-xl bg-[#FAF8F5] border border-[#E7E2D8] px-3 text-sm text-[#1C1917] focus:outline-none focus:border-[#C8102E]"
+                    placeholder="500 THB"
+                    className="w-full min-h-[44px] rounded-xl bg-[#162238] border border-[#24324A] px-3 text-sm text-[#F8FAFC] focus:outline-none focus:border-[#D4A437]"
                   />
                 </div>
               </div>
 
               <div>
-                <label htmlFor="stop-note" className="block text-xs text-[#6B6560] mb-1">
+                <label htmlFor="stop-note" className="block text-xs text-[#94A3B8] mb-1">
                   Ghi chú
                 </label>
                 <input
@@ -370,18 +370,18 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
                   placeholder="Lưu ý đường đi, đặt bàn..."
-                  className="w-full min-h-[44px] rounded-xl bg-[#FAF8F5] border border-[#E7E2D8] px-3 text-sm text-[#1C1917] focus:outline-none focus:border-[#C8102E]"
+                  className="w-full min-h-[44px] rounded-xl bg-[#162238] border border-[#24324A] px-3 text-sm text-[#F8FAFC] focus:outline-none focus:border-[#D4A437]"
                 />
               </div>
 
               <button
                 type="submit"
-                className="w-full min-h-[48px] rounded-xl bg-[#C8102E] hover:bg-[#A90D26] text-white font-semibold text-sm transition"
+                className="w-full min-h-[48px] rounded-xl bg-[#D4A437] hover:bg-[#E5BC5E] text-[#0B1220] font-semibold text-sm transition"
               >
                 {editingStop ? 'Lưu thay đổi' : 'Thêm vào lịch trình'}
               </button>
             </form>
-          </LingnanCard>
+          </ThaiKanokCard>
         </div>
       )}
     </div>

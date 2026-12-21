@@ -51,8 +51,8 @@ export const TRANSLATE_TIMEOUT_MS = 8000;
 export const MAX_TRANSLATE_INPUT_CHARS = 300;
 export const MYMEMORY_CHUNK_MAX_BYTES = 450;
 
-const TRANSLATE_CACHE_KEY = 'canton2027_translate_cache';
-const MYMEMORY_QUOTA_KEY = 'canton2027_mymemory_quota';
+const TRANSLATE_CACHE_KEY = 'bangkok2027_translate_cache';
+const MYMEMORY_QUOTA_KEY = 'bangkok2027_mymemory_quota';
 const MAX_CACHE_ENTRIES = 200;
 
 interface CachedTranslationEntry {
@@ -446,7 +446,7 @@ async function translateSingleChunkViaMyMemory(
   email: string,
   fetchImpl: typeof fetch
 ): Promise<string> {
-  const langPair = direction === 'vi-zh' ? 'vi|zh-CN' : 'zh-CN|vi';
+  const langPair = direction === 'vi-zh' ? 'vi|th' : 'th|vi';
   const deParam = email ? `&de=${encodeURIComponent(email)}` : '';
   const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(
     chunk
@@ -529,8 +529,8 @@ async function translateViaAzureF0(
     throw new ProviderCallError('NETWORK_BLOCKED', 'Azure chưa được bật');
   }
 
-  const from = direction === 'vi-zh' ? 'vi' : 'zh-Hans';
-  const to = direction === 'vi-zh' ? 'zh-Hans' : 'vi';
+  const from = direction === 'vi-zh' ? 'vi' : 'th';
+  const to = direction === 'vi-zh' ? 'th' : 'vi';
   const url = `https://api.cognitive.microsofttranslator.com/translate?api-version=3.0&from=${encodeURIComponent(
     from
   )}&to=${encodeURIComponent(to)}`;

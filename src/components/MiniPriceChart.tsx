@@ -19,7 +19,7 @@ export const MiniPriceChart: React.FC<MiniPriceChartProps> = ({
   emptyText = 'Chưa có lịch sử biến động giá.',
 }) => {
   if (points.length === 0) {
-    return <p className="text-xs text-[#6B6560]">{emptyText}</p>;
+    return <p className="text-xs text-[#94A3B8]">{emptyText}</p>;
   }
 
   const sorted = [...points].sort((a, b) => a.timestamp - b.timestamp);
@@ -58,14 +58,14 @@ export const MiniPriceChart: React.FC<MiniPriceChartProps> = ({
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] tabular-nums">
-        <span className="text-[#6B6560]">
-          Thấp nhất: <strong className="text-[#15805B]">{formatValue(minVal)}</strong> · Cao nhất:{' '}
-          <strong className="text-[#1C1917]">{formatValue(maxVal)}</strong>
+        <span className="text-[#94A3B8]">
+          Thấp nhất: <strong className="text-[#2BA68A]">{formatValue(minVal)}</strong> · Cao nhất:{' '}
+          <strong className="text-[#F8FAFC]">{formatValue(maxVal)}</strong>
         </span>
         {sorted.length >= 2 && (
           <span
             className={`font-semibold ${
-              diff < 0 ? 'text-[#15805B]' : diff > 0 ? 'text-[#C8102E]' : 'text-[#6B6560]'
+              diff < 0 ? 'text-[#2BA68A]' : diff > 0 ? 'text-[#F87171]' : 'text-[#94A3B8]'
             }`}
           >
             {diff === 0
@@ -79,7 +79,7 @@ export const MiniPriceChart: React.FC<MiniPriceChartProps> = ({
 
       <svg
         viewBox={`0 0 ${width} ${height}`}
-        className="w-full h-20 rounded-xl bg-[#FAF8F5] border border-[#E7E2D8]"
+        className="w-full h-20 rounded-xl bg-[#162238] border border-[#24324A]"
         role="img"
         aria-label="Biểu đồ lịch sử giá"
       >
@@ -88,7 +88,7 @@ export const MiniPriceChart: React.FC<MiniPriceChartProps> = ({
           y1={height / 2}
           x2={width - padX}
           y2={height / 2}
-          stroke="#E7E2D8"
+          stroke="#24324A"
           strokeDasharray="3 3"
           strokeWidth="1"
         />
@@ -96,7 +96,7 @@ export const MiniPriceChart: React.FC<MiniPriceChartProps> = ({
           <path
             d={pathD}
             fill="none"
-            stroke="#C8102E"
+            stroke="#D4A437"
             strokeWidth="2"
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -108,8 +108,8 @@ export const MiniPriceChart: React.FC<MiniPriceChartProps> = ({
             cx={c.x}
             cy={c.y}
             r={idx === coords.length - 1 ? 4 : 3}
-            fill={idx === coords.length - 1 ? '#C8102E' : '#FFFFFF'}
-            stroke="#C8102E"
+            fill={idx === coords.length - 1 ? '#D4A437' : '#111B2E'}
+            stroke="#D4A437"
             strokeWidth="1.8"
           />
         ))}
@@ -119,13 +119,13 @@ export const MiniPriceChart: React.FC<MiniPriceChartProps> = ({
         {[...sorted].reverse().map((pt, idx) => (
           <li
             key={`${pt.timestamp}_${idx}`}
-            className="flex items-center justify-between gap-2 text-[#6B6560] tabular-nums"
+            className="flex items-center justify-between gap-2 text-[#94A3B8] tabular-nums"
           >
             <span className="truncate">
               {formatDateTimeVN(pt.timestamp)}
               {pt.label ? ` · ${pt.label}` : ''}
             </span>
-            <span className="font-semibold text-[#1C1917] shrink-0">
+            <span className="font-semibold text-[#F8FAFC] shrink-0">
               {formatValue(pt.value)}
             </span>
           </li>

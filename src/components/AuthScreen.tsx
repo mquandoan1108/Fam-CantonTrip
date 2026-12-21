@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Lock, LogIn } from 'lucide-react';
-import { LingnanCard, SealMarkIcon } from './LingnanMotifs';
+import { BangkokSkylineSvg, LotusBudIcon, ThaiKanokCard } from './BangkokMotifs';
 
 interface AuthScreenProps {
   onLogin: (email: string, password: string) => Promise<void>;
@@ -44,30 +44,28 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onLogin, externalError }
   const displayError = errorMsg || externalError;
 
   return (
-    <div className="min-h-screen bg-[#FAF8F5] text-[#1C1917] flex flex-col items-center justify-center px-4 py-8">
+    <div className="min-h-screen bg-[#0B1220] text-[#F8FAFC] flex flex-col items-center justify-center px-4 py-8">
       <div className="w-full max-w-md space-y-6">
         <div className="flex flex-col items-center text-center space-y-3">
-          <SealMarkIcon className="w-12 h-12" />
-          <p className="text-xs tracking-wider uppercase text-[#6B6560] font-medium">
-            Quảng Châu · 5 ngày 4 đêm
-          </p>
-          <h1 className="font-serif-display text-3xl font-bold tracking-tight text-[#1C1917]">
-            Canton Trip 2027
+          <LotusBudIcon className="w-12 h-12" />
+          <BangkokSkylineSvg className="h-12 w-auto opacity-85" />
+          <h1 className="font-serif-display text-3xl font-bold tracking-tight text-[#F8FAFC]">
+            Bangkok Trip
           </h1>
-          <p className="text-sm text-[#6B6560] max-w-xs leading-relaxed">
+          <p className="text-sm text-[#94A3B8] max-w-xs leading-relaxed">
             Sổ tay kế hoạch và chi tiêu riêng tư. Hoạt động cả khi ngoại tuyến.
           </p>
         </div>
 
-        <LingnanCard className="p-6 shadow-sm">
+        <ThaiKanokCard className="p-6 shadow-sm">
           <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="flex items-center gap-2 text-sm font-medium text-[#1C1917] pb-2 border-b border-[#E7E2D8]">
-              <Lock className="w-4 h-4 text-[#C8102E] shrink-0" />
+            <div className="flex items-center gap-2 text-sm font-medium text-[#F8FAFC] pb-2 border-b border-[#24324A]">
+              <Lock className="w-4 h-4 text-[#D4A437] shrink-0" />
               <span>Đăng nhập tài khoản đã cấp quyền</span>
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="login-email" className="block text-sm font-medium text-[#1C1917]">
+              <label htmlFor="login-email" className="block text-sm font-medium text-[#F8FAFC]">
                 Email
               </label>
               <input
@@ -78,12 +76,12 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onLogin, externalError }
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="doanminhquan1108@gmail.com"
-                className="w-full min-h-[44px] rounded-xl bg-[#FAF8F5] border border-[#E7E2D8] px-3.5 py-2.5 text-sm text-[#1C1917] placeholder:text-[#A8A29E] focus:outline-none focus:border-[#C8102E] focus:bg-white transition"
+                className="w-full min-h-[44px] rounded-xl bg-[#162238] border border-[#24324A] px-3.5 py-2.5 text-sm text-[#F8FAFC] placeholder:text-[#94A3B8]/60 focus:outline-none focus:border-[#D4A437] transition"
               />
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="login-password" className="block text-sm font-medium text-[#1C1917]">
+              <label htmlFor="login-password" className="block text-sm font-medium text-[#F8FAFC]">
                 Mật khẩu
               </label>
               <input
@@ -94,14 +92,14 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onLogin, externalError }
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Nhập mật khẩu Firebase của bạn"
-                className="w-full min-h-[44px] rounded-xl bg-[#FAF8F5] border border-[#E7E2D8] px-3.5 py-2.5 text-sm text-[#1C1917] placeholder:text-[#A8A29E] focus:outline-none focus:border-[#C8102E] focus:bg-white transition"
+                className="w-full min-h-[44px] rounded-xl bg-[#162238] border border-[#24324A] px-3.5 py-2.5 text-sm text-[#F8FAFC] placeholder:text-[#94A3B8]/60 focus:outline-none focus:border-[#D4A437] transition"
               />
             </div>
 
             {displayError && (
               <div
                 role="alert"
-                className="rounded-xl bg-[#FEF2F2] border border-[#FECACA] px-3.5 py-2.5 text-sm text-[#991B1B]"
+                className="rounded-xl bg-[#C8102E]/15 border border-[#C8102E]/45 px-3.5 py-2.5 text-sm text-[#FCA5A5]"
               >
                 {displayError}
               </div>
@@ -110,17 +108,17 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onLogin, externalError }
             <button
               type="submit"
               disabled={submitting}
-              className="w-full min-h-[48px] rounded-xl bg-[#C8102E] hover:bg-[#A90D26] active:scale-[0.99] disabled:opacity-60 text-white font-semibold text-sm flex items-center justify-center gap-2 transition"
+              className="w-full min-h-[48px] rounded-xl bg-[#D4A437] hover:bg-[#E5BC5E] active:scale-[0.99] disabled:opacity-60 text-[#0B1220] font-semibold text-sm flex items-center justify-center gap-2 transition"
             >
               <LogIn className="w-4 h-4" />
               <span>{submitting ? 'Đang đăng nhập...' : 'Đăng nhập'}</span>
             </button>
 
-            <p className="text-xs text-[#6B6560] text-center leading-relaxed pt-1">
+            <p className="text-xs text-[#94A3B8] text-center leading-relaxed pt-1">
               Ứng dụng không hỗ trợ tự đăng ký. Email ngoài danh sách cấp quyền sẽ bị từ chối.
             </p>
           </form>
-        </LingnanCard>
+        </ThaiKanokCard>
       </div>
     </div>
   );

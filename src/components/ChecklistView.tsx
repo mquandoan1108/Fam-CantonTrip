@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { CheckCircle2, Circle, Plus, Trash2 } from 'lucide-react';
 import type { ChecklistItem } from '../types/trip';
-import { LingnanCard } from './LingnanMotifs';
+import { ThaiKanokCard } from './BangkokMotifs';
 
 interface ChecklistViewProps {
   items: ChecklistItem[];
@@ -30,13 +30,13 @@ export const ChecklistView: React.FC<ChecklistViewProps> = ({
 
   return (
     <div className="space-y-4">
-      <LingnanCard className="p-4 sm:p-5 space-y-3">
+      <ThaiKanokCard className="p-4 sm:p-5 space-y-3">
         <div className="flex items-center justify-between gap-2">
           <div>
-            <h2 className="font-serif-display text-xl font-bold text-[#1C1917]">
+            <h2 className="font-serif-display text-xl font-bold text-[#F8FAFC]">
               Checklist chuẩn bị trước chuyến đi
             </h2>
-            <p className="text-xs text-[#6B6560] tabular-nums">
+            <p className="text-xs text-[#94A3B8] tabular-nums">
               Đã hoàn thành {doneCount} / {items.length} mục
             </p>
           </div>
@@ -49,13 +49,13 @@ export const ChecklistView: React.FC<ChecklistViewProps> = ({
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="Thêm việc cần chuẩn bị..."
-            className="sm:col-span-7 min-h-[44px] rounded-xl bg-[#FAF8F5] border border-[#E7E2D8] px-3 text-sm text-[#1C1917] placeholder:text-[#A8A29E] focus:outline-none focus:border-[#C8102E] focus:bg-white"
+            className="sm:col-span-7 min-h-[44px] rounded-xl bg-[#162238] border border-[#24324A] px-3 text-sm text-[#F8FAFC] placeholder:text-[#94A3B8]/60 focus:outline-none focus:border-[#D4A437] focus:bg-[#0B1220]"
           />
           <select
             value={category}
             onChange={(e) => setCategory(e.target.value)}
             aria-label="Phân loại"
-            className="sm:col-span-3 min-h-[44px] rounded-xl bg-[#FAF8F5] border border-[#E7E2D8] px-2.5 text-xs text-[#1C1917] focus:outline-none focus:border-[#C8102E]"
+            className="sm:col-span-3 min-h-[44px] rounded-xl bg-[#162238] border border-[#24324A] px-2.5 text-xs text-[#F8FAFC] focus:outline-none focus:border-[#D4A437]"
           >
             <option value="Giấy tờ">Giấy tờ</option>
             <option value="Thanh toán">Thanh toán</option>
@@ -65,19 +65,19 @@ export const ChecklistView: React.FC<ChecklistViewProps> = ({
           </select>
           <button
             type="submit"
-            className="sm:col-span-2 min-h-[44px] rounded-xl bg-[#C8102E] hover:bg-[#A90D26] text-white text-xs font-semibold flex items-center justify-center gap-1 transition"
+            className="sm:col-span-2 min-h-[44px] rounded-xl bg-[#D4A437] hover:bg-[#E5BC5E] text-[#0B1220] text-xs font-semibold flex items-center justify-center gap-1 transition"
           >
             <Plus className="w-4 h-4" />
             <span>Thêm</span>
           </button>
         </form>
-      </LingnanCard>
+      </ThaiKanokCard>
 
-      <LingnanCard className="p-2 sm:p-3">
+      <ThaiKanokCard className="p-2 sm:p-3">
         {items.length === 0 ? (
-          <p className="text-sm text-[#6B6560] p-4 text-center">Chưa có mục checklist nào.</p>
+          <p className="text-sm text-[#94A3B8] p-4 text-center">Chưa có mục checklist nào.</p>
         ) : (
-          <ul className="divide-y divide-[#E7E2D8]">
+          <ul className="divide-y divide-[#24324A]">
             {items.map((item) => (
               <li key={item.id} className="flex items-center gap-2 py-2 px-2">
                 <button
@@ -86,26 +86,26 @@ export const ChecklistView: React.FC<ChecklistViewProps> = ({
                   className="flex-1 min-h-[48px] flex items-center gap-3 text-left"
                 >
                   {item.done ? (
-                    <CheckCircle2 className="w-5 h-5 text-[#15805B] shrink-0" />
+                    <CheckCircle2 className="w-5 h-5 text-[#2BA68A] shrink-0" />
                   ) : (
-                    <Circle className="w-5 h-5 text-[#C8102E] shrink-0" />
+                    <Circle className="w-5 h-5 text-[#D4A437] shrink-0" />
                   )}
                   <div className="min-w-0">
                     <p
                       className={`text-sm font-medium ${
-                        item.done ? 'line-through text-[#6B6560]' : 'text-[#1C1917]'
+                        item.done ? 'line-through text-[#94A3B8]' : 'text-[#F8FAFC]'
                       }`}
                     >
                       {item.title}
                     </p>
-                    <p className="text-xs text-[#6B6560]">{item.category}</p>
+                    <p className="text-xs text-[#94A3B8]">{item.category}</p>
                   </div>
                 </button>
                 <button
                   type="button"
                   onClick={() => onDelete(item)}
                   aria-label="Xóa mục checklist"
-                  className="min-w-[44px] min-h-[44px] rounded-lg text-[#6B6560] hover:text-[#C8102E] flex items-center justify-center shrink-0 transition"
+                  className="min-w-[44px] min-h-[44px] rounded-lg text-[#94A3B8] hover:text-[#F87171] flex items-center justify-center shrink-0 transition"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
@@ -113,7 +113,7 @@ export const ChecklistView: React.FC<ChecklistViewProps> = ({
             ))}
           </ul>
         )}
-      </LingnanCard>
+      </ThaiKanokCard>
     </div>
   );
 };

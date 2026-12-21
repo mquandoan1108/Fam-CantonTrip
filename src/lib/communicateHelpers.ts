@@ -11,26 +11,26 @@ export const COMM_CATEGORIES: Array<{ id: CommCategoryKey; label: string }> = [
   { id: 'greetings', label: 'Chào hỏi' },
   { id: 'dining', label: 'Ăn uống và dị ứng' },
   { id: 'shopping', label: 'Mua sắm và trả giá' },
-  { id: 'taxi', label: 'Di chuyển và taxi' },
-  { id: 'hotel', label: 'Khách sạn' },
-  { id: 'payment', label: 'Thanh toán Alipay/WeChat' },
+  { id: 'taxi', label: 'Di chuyển, BTS & Grab' },
+  { id: 'hotel', label: 'Khách sạn Eleven' },
+  { id: 'payment', label: 'Thanh toán & PromptPay' },
   { id: 'emergency', label: 'Khẩn cấp và y tế' },
-  { id: 'directions', label: 'Hỏi đường' },
+  { id: 'directions', label: 'Hỏi đường & đền chùa' },
 ];
 
 export const COMM_CATEGORY_MAP: Record<CommCategoryKey, string> = {
   greetings: 'Chào hỏi',
   dining: 'Ăn uống và dị ứng',
   shopping: 'Mua sắm và trả giá',
-  taxi: 'Di chuyển và taxi',
-  hotel: 'Khách sạn',
-  payment: 'Thanh toán Alipay/WeChat',
+  taxi: 'Di chuyển, BTS & Grab',
+  hotel: 'Khách sạn Eleven',
+  payment: 'Thanh toán & PromptPay',
   emergency: 'Khẩn cấp và y tế',
-  directions: 'Hỏi đường',
+  directions: 'Hỏi đường & đền chùa',
 };
 
 export const SAFETY_WARNING_TEXT =
-  'Bản dịch có thể sai; với dị ứng hoặc cấp cứu hãy kèm hình ảnh hoặc nhờ người hỗ trợ.';
+  'Bản dịch có thể sai; với dị ứng hoặc cấp cứu hãy kèm hình ảnh hoặc gọi Cảnh sát Du lịch Thái (1155) / Cấp cứu (1669).';
 
 export const DEFAULT_TRANSLATE_PROVIDERS: TranslateProviderTemplate[] = [
   {
@@ -47,25 +47,11 @@ export const DEFAULT_TRANSLATE_PROVIDERS: TranslateProviderTemplate[] = [
     mode: 'prefill',
     zhCode: 'zh-Hans',
   },
-  {
-    id: 'tr_baidu',
-    name: 'Baidu Fanyi (百度翻译)',
-    urlTemplate: 'https://fanyi.baidu.com/',
-    mode: 'manual',
-    zhCode: 'zh-CN',
-  },
-  {
-    id: 'tr_youdao',
-    name: 'Youdao (有道翻译)',
-    urlTemplate: 'https://fanyi.youdao.com/',
-    mode: 'manual',
-    zhCode: 'zh-CN',
-  },
 ];
 
-const STARS_STORAGE_KEY = 'canton2027_phrase_stars';
-const TRANSLATE_PROVIDERS_STORAGE_KEY = 'canton2027_translate_providers';
-const MYMEMORY_EMAIL_STORAGE_KEY = 'canton2027_mymemory_email';
+const STARS_STORAGE_KEY = 'bangkok2027_phrase_stars';
+const TRANSLATE_PROVIDERS_STORAGE_KEY = 'bangkok2027_translate_providers';
+const MYMEMORY_EMAIL_STORAGE_KEY = 'bangkok2027_mymemory_email';
 
 interface StaticPhraseRecord {
   id: string;
@@ -233,11 +219,9 @@ export function buildTranslateProviderUrl(
 ): string | null {
   if (!provider.urlTemplate || typeof provider.urlTemplate !== 'string') return null;
   const trimmedText = (text || '').trim().slice(0, 500);
-  const zhCode =
-    provider.zhCode ||
-    (provider.urlTemplate.toLowerCase().includes('bing.com') ? 'zh-Hans' : 'zh-CN');
-  const sl = direction === 'vi-zh' ? 'vi' : zhCode;
-  const tl = direction === 'vi-zh' ? zhCode : 'vi';
+  const targetCode = 'th';
+  const sl = direction === 'vi-zh' ? 'vi' : targetCode;
+  const tl = direction === 'vi-zh' ? targetCode : 'vi';
 
   let result = provider.urlTemplate.trim();
   result = result.split('{sl}').join(encodeURIComponent(sl));

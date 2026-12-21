@@ -18,6 +18,7 @@ import {
   RefreshCw,
   Settings,
   Ticket,
+  TrendingUp,
   Wallet,
   X,
 } from 'lucide-react';
@@ -32,12 +33,13 @@ import { FlightLookupView } from './components/FlightLookupView';
 import { FxRateView } from './components/FxRateView';
 import { HotelLookupView } from './components/HotelLookupView';
 import { ItineraryView } from './components/ItineraryView';
-import { SealMarkIcon } from './components/LingnanMotifs';
+import { BangkokSkylineSvg, LotusBudIcon } from './components/BangkokMotifs';
 import { OverviewView } from './components/OverviewView';
 import { PhrasesView } from './components/PhrasesView';
 import { PlacesView } from './components/PlacesView';
 import { QuickExpenseModal } from './components/QuickExpenseModal';
 import { SettingsView } from './components/SettingsView';
+import { TicketPricesView } from './components/TicketPricesView';
 import { TodayView } from './components/TodayView';
 import { useTripData } from './hooks/useTripData';
 import { formatDateVN, getTripDayNumber } from './lib/formatters';
@@ -61,16 +63,17 @@ const MORE_MODULES: Array<{
   desc: string;
   icon: React.FC<{ className?: string }>;
 }> = [
-  { id: 'flights', label: 'Tra cứu vé', desc: 'SGN → CAN, lịch sử giá', icon: Plane },
-  { id: 'hotels', label: 'Tra cứu KS', desc: 'So sánh & shortlist', icon: Building2 },
-  { id: 'bookings', label: 'Đặt chỗ', desc: 'Vé bay, khách sạn, visa', icon: Ticket },
-  { id: 'places', label: 'Địa điểm', desc: 'Ăn uống, tham quan, KS', icon: MapPin },
-  { id: 'checklist', label: 'Checklist', desc: 'Visa, eSIM, Alipay', icon: CheckSquare },
-  { id: 'fx', label: 'Tỷ giá', desc: 'CNY → VND realtime', icon: ArrowLeftRight },
-  { id: 'communicate', label: 'Giao tiếp', desc: '120+ câu offline & dịch', icon: Languages },
-  { id: 'phrases', label: 'Cụm từ', desc: '20 câu tiếng Trung', icon: MessageSquareQuote },
+  { id: 'flights', label: 'Tra cứu vé', desc: 'SGN → BKK/DMK, lịch sử giá', icon: Plane },
+  { id: 'ticket_prices', label: 'Giá vé', desc: 'Theo dõi giá SGN ↔ BKK', icon: TrendingUp },
+  { id: 'hotels', label: 'Tra cứu KS', desc: 'Eleven Hotel & shortlist', icon: Building2 },
+  { id: 'bookings', label: 'Đặt chỗ', desc: 'Vé bay, KS, TDAC/phí', icon: Ticket },
+  { id: 'places', label: 'Địa điểm', desc: 'Chùa, chợ, ăn uống', icon: MapPin },
+  { id: 'checklist', label: 'Checklist', desc: 'Visa, TDAC, eSIM, chống nắng', icon: CheckSquare },
+  { id: 'fx', label: 'Tỷ giá', desc: 'THB → VND realtime', icon: ArrowLeftRight },
+  { id: 'communicate', label: 'Giao tiếp', desc: 'Sổ câu tiếng Thái & dịch', icon: Languages },
+  { id: 'phrases', label: 'Cụm từ', desc: '20 câu tiếng Thái cơ bản', icon: MessageSquareQuote },
   { id: 'log', label: 'Nhật ký', desc: 'Ai sửa gì, lúc nào', icon: History },
-  { id: 'settings', label: 'Cài đặt', desc: 'Ngày bay & tài khoản', icon: Settings },
+  { id: 'settings', label: 'Cài đặt', desc: 'Ngày bay & dữ liệu Bangkok', icon: Settings },
 ];
 
 const ALL_MODULES_DESKTOP: Array<{
@@ -94,6 +97,9 @@ export default function App() {
     writeError,
     lookupRulesBlocked,
     phrasesRulesBlocked,
+    needsBangkokMigration,
+    migratingBangkok,
+    migrateToBangkok,
     fxAutoSync,
     fxFetchState,
     fxSource,
@@ -168,9 +174,9 @@ export default function App() {
 
   if (!authReady) {
     return (
-      <div className="min-h-screen bg-[#FAF8F5] text-[#1C1917] flex flex-col items-center justify-center gap-3 p-4">
-        <SealMarkIcon className="w-10 h-10" />
-        <p className="text-sm text-[#6B6560]">Đang khởi động Canton Trip 2027...</p>
+      <div className="min-h-screen bg-[#0B1220] text-[#F8FAFC] flex flex-col items-center justify-center gap-3 p-4">
+        <LotusBudIcon className="w-10 h-10" />
+        <p className="text-sm text-[#94A3B8]">Đang khởi động Bangkok Trip...</p>
       </div>
     );
   }
@@ -212,18 +218,24 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF8F5] text-[#1C1917] pb-20 lg:pb-8">
-      {/* Compact Sticky Top Bar (48px) */}
-      <header className="sticky top-0 z-30 h-12 bg-[#FAF8F5]/95 backdrop-blur-md border-b border-[#E7E2D8]">
-        <div className="max-w-7xl mx-auto h-full px-4 flex items-center justify-between gap-4">
+    <div className="min-h-screen bg-[#0B1220] text-[#F8FAFC] pb-20 lg:pb-8">
+      {/* Compact Sticky Top Bar (48px) with glowing Wat Arun + MahaNakhon silhouette on right */}
+      <header className="sticky top-0 z-30 h-12 bg-[#0B1220]/95 backdrop-blur-md border-b border-[#24324A] overflow-hidden">
+        <div
+          className="pointer-events-none select-none absolute inset-y-0 right-0 flex items-end opacity-75 sm:opacity-90"
+          aria-hidden="true"
+        >
+          <BangkokSkylineSvg className="h-12 w-auto" />
+        </div>
+        <div className="relative z-10 max-w-7xl mx-auto h-full px-4 flex items-center justify-between gap-4">
           <button
             type="button"
             onClick={() => handleSelectModule('overview')}
             className="flex items-center gap-2.5 min-h-[44px] whitespace-nowrap shrink-0 text-left"
           >
-            <SealMarkIcon className="w-5 h-5 shrink-0" />
-            <span className="font-serif-display text-base sm:text-lg font-bold tracking-tight text-[#1C1917]">
-              Canton Trip 2027
+            <LotusBudIcon className="w-6 h-6 shrink-0" />
+            <span className="font-serif-display text-base sm:text-lg font-bold tracking-tight text-[#F8FAFC]">
+              Bangkok Trip
             </span>
           </button>
 
@@ -234,10 +246,10 @@ export default function App() {
               style={{
                 color:
                   syncStatus === 'offline'
-                    ? '#C8102E'
+                    ? '#F87171'
                     : syncStatus === 'syncing'
-                      ? '#B45309'
-                      : '#15805B',
+                      ? '#FBBF24'
+                      : '#2BA68A',
               }}
             >
               {syncStatus === 'offline' ? (
@@ -253,7 +265,7 @@ export default function App() {
             <button
               type="button"
               onClick={handleOpenQuickExpense}
-              className="hidden sm:flex min-h-[36px] px-3 rounded-lg bg-[#C8102E] hover:bg-[#A90D26] text-white text-xs font-semibold items-center gap-1.5 whitespace-nowrap transition"
+              className="hidden sm:flex min-h-[36px] px-3 rounded-lg bg-[#D4A437] hover:bg-[#E5BC5E] text-[#0B1220] text-xs font-semibold items-center gap-1.5 whitespace-nowrap transition"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Thêm nhanh</span>
@@ -266,17 +278,17 @@ export default function App() {
       <div className="max-w-7xl mx-auto px-3 sm:px-6 pt-4 lg:pt-6 flex flex-col lg:flex-row gap-6">
         {/* Desktop Sidebar Navigation */}
         <aside className="hidden lg:flex flex-col w-56 shrink-0 gap-3">
-          <div className="rounded-2xl bg-[#FFFFFF] border border-[#E7E2D8] p-4 flex items-center gap-3">
-            <SealMarkIcon className="w-8 h-8 shrink-0" />
+          <div className="rounded-2xl bg-[#111B2E] border border-[#24324A] p-4 flex items-center gap-3">
+            <LotusBudIcon className="w-8 h-8 shrink-0" />
             <div className="min-w-0">
-              <p className="text-xs text-[#6B6560] font-medium">Quảng Châu 5N4Đ</p>
-              <p className="text-sm font-semibold text-[#1C1917] truncate">
+              <p className="text-xs text-[#D4A437] font-medium">Bangkok Trip</p>
+              <p className="text-sm font-semibold text-[#F8FAFC] truncate">
                 {actor === 'quan' ? 'Quân' : 'Vy'}
               </p>
             </div>
           </div>
 
-          <nav aria-label="Điều hướng chính" className="rounded-2xl bg-[#FFFFFF] border border-[#E7E2D8] p-2 space-y-1">
+          <nav aria-label="Điều hướng chính" className="rounded-2xl bg-[#111B2E] border border-[#24324A] p-2 space-y-1">
             {ALL_MODULES_DESKTOP.map((item) => {
               const Icon = item.icon;
               const active = activeModule === item.id;
@@ -287,8 +299,8 @@ export default function App() {
                   onClick={() => handleSelectModule(item.id)}
                   className={`w-full min-h-[44px] px-3 rounded-xl text-sm font-medium flex items-center gap-3 transition whitespace-nowrap ${
                     active
-                      ? 'bg-[#C8102E] text-white'
-                      : 'text-[#6B6560] hover:bg-[#F3EFE6] hover:text-[#1C1917]'
+                      ? 'bg-[#D4A437] text-[#0B1220] font-semibold'
+                      : 'text-[#CBD5E1] hover:bg-[#162238] hover:text-[#F8FAFC]'
                   }`}
                 >
                   <Icon className="w-4 h-4 shrink-0" />
@@ -304,14 +316,14 @@ export default function App() {
           {writeError && (
             <div
               role="alert"
-              className="rounded-xl bg-[#FEF2F2] border border-[#FECACA] px-4 py-3 text-xs text-[#991B1B]"
+              className="rounded-xl bg-[#C8102E]/15 border border-[#C8102E]/40 px-4 py-3 text-xs text-[#FCA5A5]"
             >
               Không thể lưu thay đổi lên máy chủ: {writeError}
             </div>
           )}
 
           {loadingData && !settings ? (
-            <div className="rounded-2xl bg-[#FFFFFF] border border-[#E7E2D8] p-8 text-center text-sm text-[#6B6560]">
+            <div className="rounded-2xl bg-[#111B2E] border border-[#24324A] p-8 text-center text-sm text-[#94A3B8]">
               Đang tải dữ liệu chuyến đi từ bộ nhớ đệm...
             </div>
           ) : (
@@ -329,6 +341,9 @@ export default function App() {
                   onAddNote={addNote}
                   onDeleteNote={deleteNote}
                   onNavigate={handleSelectModule}
+                  needsBangkokMigration={needsBangkokMigration}
+                  migratingBangkok={migratingBangkok}
+                  onMigrateToBangkok={migrateToBangkok}
                 />
               )}
 
@@ -422,6 +437,8 @@ export default function App() {
                 />
               )}
 
+              {activeModule === 'ticket_prices' && <TicketPricesView />}
+
               {activeModule === 'bookings' && (
                 <BookingsView
                   bookings={bookings}
@@ -462,7 +479,7 @@ export default function App() {
                   onUpdateRate={(rate) =>
                     updateSettings(
                       { fxCnyVnd: rate, fxUpdatedAt: Date.now() },
-                      `Cập nhật tỷ giá thủ công 1 CNY = ${rate.toLocaleString('vi-VN')} ₫`
+                      `Cập nhật tỷ giá thủ công 1 THB = ${rate.toLocaleString('vi-VN')} ₫`
                     )
                   }
                 />
@@ -495,6 +512,8 @@ export default function App() {
                   onSaveAzureSettings={updateAzureTranslationSettings}
                   onTranslateProvidersChanged={() => setTranslateProvidersVersion((v) => v + 1)}
                   onLogout={logout}
+                  migratingBangkok={migratingBangkok}
+                  onMigrateToBangkok={migrateToBangkok}
                 />
               )}
             </>
@@ -505,7 +524,7 @@ export default function App() {
       {/* Mobile Fixed 5-Tab Bottom Bar (60px height) */}
       <nav
         aria-label="Thanh điều hướng di động"
-        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#FFFFFF]/95 backdrop-blur-md border-t border-[#E7E2D8] pb-safe"
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#111B2E]/95 backdrop-blur-md border-t border-[#24324A] pb-safe"
       >
         <div className="grid grid-cols-5 h-[60px] items-center">
           {PRIMARY_BOTTOM_TABS.map((tab) => {
@@ -517,7 +536,7 @@ export default function App() {
                 type="button"
                 onClick={() => handleSelectModule(tab.id)}
                 className={`h-full min-h-[44px] flex flex-col items-center justify-center gap-0.5 transition ${
-                  active ? 'text-[#C8102E]' : 'text-[#6B6560]'
+                  active ? 'text-[#D4A437]' : 'text-[#94A3B8]'
                 }`}
               >
                 <Icon className="w-5 h-5" />
@@ -530,7 +549,7 @@ export default function App() {
             type="button"
             onClick={() => setMoreOpen((v) => !v)}
             className={`h-full min-h-[44px] flex flex-col items-center justify-center gap-0.5 transition ${
-              moreOpen || isInMoreMenu ? 'text-[#C8102E]' : 'text-[#6B6560]'
+              moreOpen || isInMoreMenu ? 'text-[#D4A437]' : 'text-[#94A3B8]'
             }`}
           >
             <LayoutGrid className="w-5 h-5" />
@@ -542,26 +561,26 @@ export default function App() {
       {/* "Thêm" Bottom Sheet Drawer for Remaining Modules */}
       {moreOpen && (
         <div
-          className="lg:hidden fixed inset-0 z-50 flex items-end bg-black/40 backdrop-blur-[2px]"
+          className="lg:hidden fixed inset-0 z-50 flex items-end bg-black/60 backdrop-blur-[2px]"
           role="dialog"
           aria-modal="true"
           aria-label="Menu mở rộng"
           onClick={() => setMoreOpen(false)}
         >
           <div
-            className="w-full rounded-t-3xl bg-[#FFFFFF] border-t border-[#E7E2D8] p-5 pb-8 space-y-4 max-h-[82vh] overflow-y-auto shadow-xl"
+            className="w-full rounded-t-3xl bg-[#111B2E] border-t border-[#24324A] p-5 pb-8 space-y-4 max-h-[82vh] overflow-y-auto shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="w-10 h-1 bg-[#E7E2D8] rounded-full mx-auto" />
+            <div className="w-10 h-1 bg-[#24324A] rounded-full mx-auto" />
             <div className="flex items-center justify-between">
-              <h2 className="font-serif-display text-lg font-bold text-[#1C1917]">
+              <h2 className="font-serif-display text-lg font-bold text-[#F8FAFC]">
                 Chức năng khác
               </h2>
               <button
                 type="button"
                 onClick={() => setMoreOpen(false)}
                 aria-label="Đóng menu"
-                className="min-w-[44px] min-h-[44px] rounded-xl bg-[#F3EFE6] text-[#1C1917] flex items-center justify-center"
+                className="min-w-[44px] min-h-[44px] rounded-xl bg-[#162238] text-[#F8FAFC] flex items-center justify-center border border-[#24324A]"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -578,14 +597,14 @@ export default function App() {
                     onClick={() => handleSelectModule(item.id)}
                     className={`min-h-[60px] rounded-2xl p-3 text-left border transition flex items-start gap-2.5 ${
                       active
-                        ? 'bg-[#C8102E]/5 border-[#C8102E] text-[#1C1917]'
-                        : 'bg-[#FAF8F5] border-[#E7E2D8] text-[#1C1917] hover:border-[#C8102E]/40'
+                        ? 'bg-[#D4A437]/15 border-[#D4A437] text-[#F8FAFC]'
+                        : 'bg-[#162238] border-[#24324A] text-[#F8FAFC] hover:border-[#D4A437]/60'
                     }`}
                   >
-                    <Icon className="w-5 h-5 text-[#C8102E] shrink-0 mt-0.5" />
+                    <Icon className="w-5 h-5 text-[#D4A437] shrink-0 mt-0.5" />
                     <div className="min-w-0">
                       <p className="text-sm font-semibold truncate">{item.label}</p>
-                      <p className="text-[11px] text-[#6B6560] truncate">{item.desc}</p>
+                      <p className="text-[11px] text-[#94A3B8] truncate">{item.desc}</p>
                     </div>
                   </button>
                 );
@@ -598,7 +617,7 @@ export default function App() {
                 setMoreOpen(false);
                 handleOpenQuickExpense();
               }}
-              className="w-full min-h-[48px] rounded-xl bg-[#C8102E] hover:bg-[#A90D26] text-white text-sm font-semibold flex items-center justify-center gap-2 transition"
+              className="w-full min-h-[48px] rounded-xl bg-[#D4A437] hover:bg-[#E5BC5E] text-[#0B1220] text-sm font-semibold flex items-center justify-center gap-2 transition"
             >
               <Plus className="w-4 h-4" />
               <span>Thêm nhanh chi phí</span>
@@ -639,7 +658,7 @@ export default function App() {
         type="button"
         onClick={() => setCommunicateSheetOpen(true)}
         aria-label="Mở sổ cụm từ và công cụ dịch"
-        className="fixed right-4 bottom-[74px] lg:bottom-6 z-30 min-h-[48px] px-4 rounded-full bg-[#C8102E] hover:bg-[#A90D26] text-white shadow-lg border border-white/20 flex items-center gap-2 text-sm font-semibold transition"
+        className="fixed right-4 bottom-[74px] lg:bottom-6 z-30 min-h-[48px] px-4 rounded-full bg-[#D4A437] hover:bg-[#E5BC5E] text-[#0B1220] shadow-lg border border-[#E5BC5E]/40 flex items-center gap-2 text-sm font-semibold transition"
       >
         <Languages className="w-4 h-4 shrink-0" />
         <span>Dịch</span>
@@ -648,17 +667,17 @@ export default function App() {
       {/* Global Communicate Bottom Sheet */}
       {communicateSheetOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 backdrop-blur-[2px]"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-[2px]"
           role="dialog"
           aria-modal="true"
-          aria-label="Giao tiếp tiếng Trung"
+          aria-label="Giao tiếp tiếng Thái"
           onClick={() => setCommunicateSheetOpen(false)}
         >
           <div
-            className="w-full max-w-3xl rounded-t-3xl bg-[#FAF8F5] border-t border-[#E7E2D8] p-4 sm:p-5 pb-8 max-h-[88vh] overflow-y-auto shadow-2xl space-y-3"
+            className="w-full max-w-3xl rounded-t-3xl bg-[#0B1220] border-t border-[#24324A] p-4 sm:p-5 pb-8 max-h-[88vh] overflow-y-auto shadow-2xl space-y-3"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="w-10 h-1 bg-[#E7E2D8] rounded-full mx-auto" />
+            <div className="w-10 h-1 bg-[#24324A] rounded-full mx-auto" />
             <CommunicateView
               mode="sheet"
               isOnline={isOnline}

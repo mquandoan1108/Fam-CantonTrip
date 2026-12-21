@@ -1,28 +1,39 @@
 @import "tailwindcss";
 
+/* Theme: Bangkok Fusion */
 @layer base {
   :root {
-    --gz-canvas: #FAF8F5;
-    --gz-surface: #FFFFFF;
-    --gz-surface-subtle: #F3EFE6;
-    --gz-border: #E7E2D8;
-    --gz-crimson: #C8102E;
-    --gz-ink: #1C1917;
-    --gz-muted: #6B6560;
-    --gz-jade: #15805B;
-    --gz-amber: #B45309;
+    --bkk-canvas: #0B1220;
+    --bkk-surface: #111B2E;
+    --bkk-surface-subtle: #162238;
+    --bkk-border: #24324A;
+    --bkk-gold: #D4A437;
+    --bkk-teal: #2BA68A;
+    --bkk-crimson: #C8102E;
+    --bkk-amber: #D97706;
+    --bkk-ink: #F8FAFC;
+    --bkk-ink-secondary: #CBD5E1;
+    --bkk-muted: #94A3B8;
   }
 
   html {
     font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
-    background-color: #FAF8F5;
-    color: #1C1917;
+    background-color: #0B1220;
+    color: #F8FAFC;
+    color-scheme: dark;
   }
 
   h1, h2, h3, .font-serif-display {
     font-family: 'Noto Serif', Georgia, serif;
   }
 
+  /* Thai script typography (line-height >= 1.5 for tone marks) */
+  .font-thai {
+    font-family: "Noto Sans Thai", "Sarabun", "Thonburi", "Leelawadee UI", sans-serif;
+    line-height: 1.55;
+  }
+
+  /* Legacy CJK text utility preserved for existing saved trip data */
   .font-hanzi {
     font-family: "Noto Serif SC", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", serif;
   }
@@ -36,11 +47,20 @@
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
-/* Minimalist warm paper card */
-.lingnan-frame {
-  background-color: #FFFFFF;
-  border: 1px solid #E7E2D8;
+/* Bangkok Fusion card frame with thin Thai kanok corner ornaments */
+.bangkok-frame {
+  position: relative;
+  background-color: #111B2E;
+  border: 1px solid #24324A;
   border-radius: 16px;
+}
+
+.bangkok-frame-corner {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  pointer-events: none;
+  opacity: 0.42;
 }
 
 @media (prefers-reduced-motion: reduce) {

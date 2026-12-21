@@ -13,7 +13,7 @@ export type CategoryKey =
   | 'shopping'
   | 'reserve';
 
-export type CurrencyCode = 'CNY' | 'VND';
+export type CurrencyCode = 'THB' | 'VND' | 'CNY';
 export type BookingType = 'flight' | 'hotel' | 'ticket' | 'visa' | 'other';
 export type BookingStatus = 'pending' | 'booked' | 'paid' | 'cancelled';
 export type PlaceCategory = 'eat' | 'sight' | 'hotel';
@@ -25,6 +25,7 @@ export type ModuleId =
   | 'itinerary'
   | 'expenses'
   | 'flights'
+  | 'ticket_prices'
   | 'hotels'
   | 'bookings'
   | 'places'
@@ -47,7 +48,7 @@ export const ACTOR_NAMES: Record<ActorId, string> = {
 
 export const CATEGORY_LABELS: Record<CategoryKey, string> = {
   flight: 'Vé bay',
-  visa: 'Visa',
+  visa: 'Nhập cảnh / Visa',
   hotel: 'Khách sạn',
   food: 'Ăn uống',
   sight: 'Tham quan',

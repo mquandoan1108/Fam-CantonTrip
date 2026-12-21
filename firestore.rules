@@ -108,7 +108,7 @@ service cloud.firestore {
         && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
         && isValidCategoryKey(data.category)
         && data.amount is number && data.amount > 0 && data.amount <= 500000000
-        && data.currency is string && data.currency in ['CNY', 'VND']
+        && data.currency is string && data.currency in ['THB', 'VND', 'CNY']
         && data.fxRateUsed is number && data.fxRateUsed > 0 && data.fxRateUsed <= 100000
         && data.amountVND is number && data.amountVND > 0 && data.amountVND <= 500000000
         && isActor(data.paidBy)

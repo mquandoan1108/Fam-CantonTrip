@@ -9,6 +9,7 @@ import {
   collection,
   doc,
   getDoc,
+  getDocs,
   limit,
   onSnapshot,
   orderBy,
@@ -24,7 +25,7 @@ import {
 } from 'firebase/firestore';
 import { auth, db, handleFirestoreError, OperationType } from '../lib/firebase';
 import { getActorFromEmail, isAllowedEmail } from '../lib/formatters';
-import { fetchRealtimeCnyVnd } from '../lib/fxRealtime';
+import { fetchRealtimeThbVnd } from '../lib/fxRealtime';
 import {
   getFlightEffectivePrice,
   sanitizeProviderList,
@@ -39,6 +40,7 @@ import {
   SEED_CHECKLIST,
   SEED_HOTEL_QUOTES,
   SEED_ITINERARY_DAYS,
+  SEED_NOTES,
   SEED_PLACES,
 } from '../lib/seedData';
 import type {
@@ -107,6 +109,7 @@ export function useTripData() {
   const [writeError, setWriteError] = useState<string | null>(null);
   const [lookupRulesBlocked, setLookupRulesBlocked] = useState(false);
   const [phrasesRulesBlocked, setPhrasesRulesBlocked] = useState(false);
+  const [migratingBangkok, setMigratingBangkok] = useState(false);
 
   const [settings, setSettings] = useState<TripSettings | null>(null);
   const [budgetLines, setBudgetLines] = useState<BudgetLine[]>([]);
@@ -273,13 +276,21 @@ export function useTripData() {
           });
         }
 
+        for (const n of SEED_NOTES) {
+          const { id, ...rest } = n;
+          batch.set(doc(db, `${TRIP_ROOT}/notes/${id}`), {
+            ...rest,
+            ...buildAuditMeta(currentActor, nowServer),
+          });
+        }
+
         const logId = createId('log_seed');
         batch.set(doc(db, `${TRIP_ROOT}/activityLog/${logId}`), {
           actor: currentActor,
           actorEmail: currentEmail.slice(0, 120),
           action: 'seed',
           module: 'Hệ thống',
-          summary: 'Khởi tạo dữ liệu chuyến đi Quảng Châu 2027',
+          summary: 'Khởi tạo dữ liệu chuyến đi Bangkok tháng 4/2027',
           clientTimestamp: Date.now(),
           ...buildAuditMeta(currentActor, nowServer),
         });
@@ -342,7 +353,7 @@ export function useTripData() {
           actorEmail: currentEmail.slice(0, 120),
           action: 'seed',
           module: 'Tra cứu',
-          summary: 'Nạp danh sách gợi ý 5 khách sạn gần Bắc Kinh Lộ',
+          summary: 'Nạp gợi ý khách sạn Eleven Hotel Bangkok Sukhumvit 11',
           clientTimestamp: nowMs,
           ...buildAuditMeta(currentActor, nowServer),
         });
@@ -629,7 +640,7 @@ export function useTripData() {
       (id, d) => ({
         id,
         from: String(d.from || 'SGN'),
-        to: String(d.to || 'CAN'),
+        to: String(d.to || 'BKK'),
         departDate: String(d.departDate || ''),
         returnDate: String(d.returnDate || ''),
         adults: Number(d.adults || 2),
@@ -753,7 +764,7 @@ export function useTripData() {
 
       setFxFetchState('fetching');
       try {
-        const result = await fetchRealtimeCnyVnd();
+        const result = await fetchRealtimeThbVnd();
         setFxSource(result.source);
         setFxLastCheckedAt(result.fetchedAt);
         setFxFetchState('ok');
@@ -794,7 +805,7 @@ export function useTripData() {
                 actorEmail: (user.email ?? '').slice(0, 120),
                 action: 'update',
                 module: 'Tỷ giá',
-                summary: `Đồng bộ tỷ giá realtime: 1 CNY = ${result.rate.toLocaleString('vi-VN')} ₫`,
+                summary: `Đồng bộ tỷ giá realtime: 1 THB = ${result.rate.toLocaleString('vi-VN')} ₫`,
                 clientTimestamp: Date.now(),
                 createdBy: actor,
                 updatedBy: actor,
@@ -1441,7 +1452,7 @@ export function useTripData() {
           }
           batch.set(doc(db, `${TRIP_ROOT}/flightQuotes/${id}`), {
             from: (input.from || 'SGN').trim().toUpperCase().slice(0, 10),
-            to: (input.to || 'CAN').trim().toUpperCase().slice(0, 10),
+            to: (input.to || 'BKK').trim().toUpperCase().slice(0, 10),
             departDate: input.departDate,
             returnDate: input.returnDate,
             adults: Math.max(1, Math.min(20, Math.round(input.adults || 2))),
@@ -1500,7 +1511,7 @@ export function useTripData() {
         (batch, nowServer) => {
           batch.update(doc(db, `${TRIP_ROOT}/flightQuotes/${quote.id}`), {
             from: (merged.from || 'SGN').trim().toUpperCase().slice(0, 10),
-            to: (merged.to || 'CAN').trim().toUpperCase().slice(0, 10),
+            to: (merged.to || 'BKK').trim().toUpperCase().slice(0, 10),
             departDate: merged.departDate,
             returnDate: merged.returnDate,
             adults: Math.max(1, Math.min(20, Math.round(merged.adults || 2))),
@@ -1659,7 +1670,7 @@ export function useTripData() {
       commitWithLog(
         'create',
         'Tra cứu KS',
-        `Thêm khách sạn "${safeName}"${safeCNY > 0 ? ` (${safeCNY} ¥/đêm)` : ''}`,
+        `Thêm khách sạn "${safeName}"${safeCNY > 0 ? ` (${safeCNY} ฿/đêm)` : ''}`,
         `${TRIP_ROOT}/hotelQuotes/${id}`,
         (batch, nowServer) => {
           batch.set(doc(db, `${TRIP_ROOT}/hotelQuotes/${id}`), {
@@ -1722,7 +1733,7 @@ export function useTripData() {
       commitWithLog(
         'update',
         'Tra cứu KS',
-        `Cập nhật "${safeName}"${safeCNY > 0 ? ` (${safeCNY} ¥/đêm)` : ''}`,
+        `Cập nhật "${safeName}"${safeCNY > 0 ? ` (${safeCNY} ฿/đêm)` : ''}`,
         `${TRIP_ROOT}/hotelQuotes/${hotel.id}`,
         (batch, nowServer) => {
           batch.update(doc(db, `${TRIP_ROOT}/hotelQuotes/${hotel.id}`), {
@@ -1774,7 +1785,7 @@ export function useTripData() {
       const hotelBudgetLine = budgetLines.find((b) => b.categoryKey === 'hotel');
       const noteParts = [
         'Đã chọn, chưa đặt',
-        `${hotel.pricePerNightCNY} ¥/đêm × ${hotel.nights} đêm`,
+        `${hotel.pricePerNightCNY} ฿/đêm × ${hotel.nights} đêm`,
         hotel.breakfastIncluded ? 'Có bữa sáng' : 'Không bữa sáng',
         hotel.cancellationPolicy ? `Hủy: ${hotel.cancellationPolicy}` : '',
       ]
@@ -1864,6 +1875,214 @@ export function useTripData() {
     [commitWithLog]
   );
 
+  const needsBangkokMigration = useMemo(() => {
+    if (loadingData || !settings) return false;
+    const hasLegacyPlace = places.some(
+      (p) =>
+        p.id === 'place_taotaoju' ||
+        p.id === 'place_guangzhou_rest' ||
+        p.id === 'place_canton_tower' ||
+        /quảng châu|guangzhou|tao tao ju/i.test(p.name)
+    );
+    const hasLegacyBudget = budgetLines.some((b) =>
+      /trung quốc|dim sum|quảng châu/i.test(b.label)
+    );
+    const hasLegacyHotel = hotelQuotes.some((h) =>
+      /landmark canton|beijing rd|bắc kinh lộ|guangzhou/i.test(`${h.name} ${h.area}`)
+    );
+    return hasLegacyPlace || hasLegacyBudget || hasLegacyHotel;
+  }, [loadingData, settings, places, budgetLines, hotelQuotes]);
+
+  const migrateToBangkok = useCallback(
+    async (options?: { resetExpenses?: boolean; resetNotes?: boolean }): Promise<boolean> => {
+      if (!user || !isAllowedEmail(user.email)) return false;
+      setMigratingBangkok(true);
+      setWriteError(null);
+
+      try {
+        const currentActor = getActorFromEmail(user.email) ?? 'quan';
+        const currentEmail = user.email ?? '';
+        const nowServer = serverTimestamp();
+        const nowMs = Date.now();
+
+        const replaceCollectionIds = async (
+          colName: string,
+          keepIds: Set<string>
+        ) => {
+          const snap = await getDocs(collection(db, `${TRIP_ROOT}/${colName}`));
+          const toDelete = snap.docs.filter((d) => !keepIds.has(d.id));
+          for (let i = 0; i < toDelete.length; i += 350) {
+            const delBatch = writeBatch(db);
+            for (const d of toDelete.slice(i, i + 350)) {
+              delBatch.delete(d.ref);
+            }
+            await delBatch.commit();
+          }
+        };
+
+        // 1. Delete obsolete records in deletable collections (ignore lookup if rules block)
+        await replaceCollectionIds(
+          'budgetLines',
+          new Set(SEED_BUDGET_LINES.map((b) => b.id))
+        );
+        await replaceCollectionIds(
+          'places',
+          new Set(SEED_PLACES.map((p) => p.id))
+        );
+        await replaceCollectionIds(
+          'bookings',
+          new Set(SEED_BOOKINGS.map((b) => b.id))
+        );
+        await replaceCollectionIds(
+          'checklist',
+          new Set(SEED_CHECKLIST.map((c) => c.id))
+        );
+        if (options?.resetExpenses) {
+          await replaceCollectionIds('expenses', new Set());
+        }
+        if (options?.resetNotes) {
+          await replaceCollectionIds(
+            'notes',
+            new Set(SEED_NOTES.map((n) => n.id))
+          );
+        }
+
+        // 2. Write Bangkok settings + seed collections
+        const batch = writeBatch(db);
+        const settingsRef = doc(db, `${TRIP_ROOT}/settings/main`);
+        const settingsPayload: Record<string, unknown> = {
+          startDate: DEFAULT_SETTINGS.startDate,
+          fxCnyVnd: DEFAULT_SETTINGS.fxCnyVnd,
+          fxUpdatedAt: nowMs,
+          budgetTarget: DEFAULT_SETTINGS.budgetTarget,
+          budgetCap: DEFAULT_SETTINGS.budgetCap,
+          flightProviders: DEFAULT_FLIGHT_PROVIDERS,
+          hotelProviders: DEFAULT_HOTEL_PROVIDERS,
+          updatedBy: currentActor,
+          updatedAt: nowServer,
+        };
+        if (settings) {
+          batch.update(settingsRef, settingsPayload);
+        } else {
+          batch.set(settingsRef, {
+            ...settingsPayload,
+            createdBy: currentActor,
+          });
+        }
+
+        for (const item of SEED_BUDGET_LINES) {
+          const { id, ...rest } = item;
+          batch.set(doc(db, `${TRIP_ROOT}/budgetLines/${id}`), {
+            ...rest,
+            ...buildAuditMeta(currentActor, nowServer),
+          });
+        }
+
+        // itineraryDays has delete:false in rules, so overwrite day_1..day_5 safely
+        for (const day of SEED_ITINERARY_DAYS) {
+          const { id, ...rest } = day;
+          const existingDay = itineraryDays.find((d) => d.id === id);
+          if (existingDay) {
+            batch.update(doc(db, `${TRIP_ROOT}/itineraryDays/${id}`), {
+              title: rest.title,
+              summary: rest.summary,
+              stops: rest.stops,
+              updatedBy: currentActor,
+              updatedAt: nowServer,
+            });
+          } else {
+            batch.set(doc(db, `${TRIP_ROOT}/itineraryDays/${id}`), {
+              ...rest,
+              ...buildAuditMeta(currentActor, nowServer),
+            });
+          }
+        }
+
+        for (const place of SEED_PLACES) {
+          const { id, ...rest } = place;
+          batch.set(doc(db, `${TRIP_ROOT}/places/${id}`), {
+            ...rest,
+            ...buildAuditMeta(currentActor, nowServer),
+          });
+        }
+
+        for (const booking of SEED_BOOKINGS) {
+          const { id, ...rest } = booking;
+          batch.set(doc(db, `${TRIP_ROOT}/bookings/${id}`), {
+            ...rest,
+            ...buildAuditMeta(currentActor, nowServer),
+          });
+        }
+
+        for (const chk of SEED_CHECKLIST) {
+          const { id, ...rest } = chk;
+          batch.set(doc(db, `${TRIP_ROOT}/checklist/${id}`), {
+            ...rest,
+            ...buildAuditMeta(currentActor, nowServer),
+          });
+        }
+
+        for (const n of SEED_NOTES) {
+          const { id, ...rest } = n;
+          batch.set(doc(db, `${TRIP_ROOT}/notes/${id}`), {
+            ...rest,
+            ...buildAuditMeta(currentActor, nowServer),
+          });
+        }
+
+        const logId = createId('log_migrate_bkk');
+        batch.set(doc(db, `${TRIP_ROOT}/activityLog/${logId}`), {
+          actor: currentActor,
+          actorEmail: currentEmail.slice(0, 120),
+          action: 'seed',
+          module: 'Hệ thống',
+          summary: 'Cập nhật toàn bộ dữ liệu sang Bangkok tháng 4/2027 (21–25/4, mục tiêu 25tr/trần 30tr)',
+          clientTimestamp: nowMs,
+          ...buildAuditMeta(currentActor, nowServer),
+        });
+
+        await batch.commit();
+
+        // 3. Best-effort replace hotelQuotes with Eleven Hotel Bangkok (may be blocked if lookup rules un-deployed)
+        try {
+          await replaceCollectionIds(
+            'hotelQuotes',
+            new Set(SEED_HOTEL_QUOTES.map((h) => h.id))
+          );
+          const hBatch = writeBatch(db);
+          for (const h of SEED_HOTEL_QUOTES) {
+            const { id, ...rest } = h;
+            hBatch.set(doc(db, `${TRIP_ROOT}/hotelQuotes/${id}`), {
+              ...rest,
+              foundAt: nowMs,
+              ...buildAuditMeta(currentActor, nowServer),
+            });
+          }
+          await hBatch.commit();
+        } catch (hotelErr) {
+          if (isPermissionDeniedError(hotelErr)) {
+            setLookupRulesBlocked(true);
+          }
+        }
+
+        return true;
+      } catch (err) {
+        if (isPermissionDeniedError(err)) {
+          setWriteError(
+            'Không đủ quyền ghi vào Firestore khi cập nhật dữ liệu Bangkok. Hãy kiểm tra quy tắc bảo mật trên Firebase Console.'
+          );
+        } else {
+          const msg = err instanceof Error ? err.message : String(err);
+          setWriteError(`Cập nhật dữ liệu Bangkok thất bại: ${msg}`);
+        }
+        return false;
+      } finally {
+        setMigratingBangkok(false);
+      }
+    },
+    [user, settings, itineraryDays]
+  );
+
   return {
     user,
     actor,
@@ -1875,6 +2094,9 @@ export function useTripData() {
     writeError,
     lookupRulesBlocked,
     phrasesRulesBlocked,
+    needsBangkokMigration,
+    migratingBangkok,
+    migrateToBangkok,
     fxAutoSync,
     fxFetchState,
     fxSource,

@@ -13,7 +13,7 @@
         },
         "fxCnyVnd": {
           "type": "number",
-          "description": "Manual exchange rate from 1 CNY to VND (assumed rate)."
+          "description": "Exchange rate from 1 THB (legacy field name fxCnyVnd) to VND (default 800)."
         },
         "fxUpdatedAt": {
           "type": "number",
@@ -110,7 +110,7 @@
           "maxLength": 30
         },
         "amount": { "type": "number" },
-        "currency": { "type": "string", "enum": ["CNY", "VND"], "maxLength": 5 },
+        "currency": { "type": "string", "enum": ["THB", "VND", "CNY"], "maxLength": 5 },
         "fxRateUsed": { "type": "number" },
         "amountVND": { "type": "number" },
         "paidBy": { "type": "string", "enum": ["quan", "vy"], "maxLength": 10 },
@@ -284,13 +284,13 @@
     },
     "HotelQuote": {
       "title": "HotelQuote",
-      "description": "Shortlisted hotel quote in Guangzhou with CNY/night pricing, distance to Beijing Road, and price history.",
+      "description": "Shortlisted hotel quote in Bangkok with THB/night pricing (stored in legacy pricePerNightCNY field) and price history.",
       "type": "object",
       "properties": {
         "name": { "type": "string", "maxLength": 120 },
         "area": { "type": "string", "maxLength": 120 },
         "distanceKm": { "type": "number" },
-        "pricePerNightCNY": { "type": "number", "description": "Price per night in CNY (0 means unknown/not yet entered)." },
+        "pricePerNightCNY": { "type": "number", "description": "Price per night in THB (0 means unknown/not yet entered)." },
         "nights": { "type": "number" },
         "rating": { "type": "string", "maxLength": 40 },
         "ratingSource": { "type": "string", "maxLength": 80 },

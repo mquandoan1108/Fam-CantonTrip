@@ -27,9 +27,13 @@ export function formatCompactVND(value: number): string {
   return `${num} ₫`;
 }
 
-export function formatCNY(value: number): string {
+export function formatTHB(value: number): string {
   const rounded = Math.round((value || 0) * 100) / 100;
-  return `${new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 }).format(rounded)} ¥`;
+  return `${new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 }).format(rounded)} ฿`;
+}
+
+export function formatCNY(value: number): string {
+  return formatTHB(value);
 }
 
 export function formatDateVN(isoDate: string): string {

@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowLeftRight, Check, RefreshCw, WifiOff } from 'lucide-react';
-import { formatCNY, formatCompactVND, formatDateTimeFullVN, formatVND } from '../lib/formatters';
+import { formatTHB, formatCompactVND, formatDateTimeFullVN, formatVND } from '../lib/formatters';
 import type { TripSettings } from '../types/trip';
-import { LingnanCard } from './LingnanMotifs';
+import { ThaiKanokCard } from './BangkokMotifs';
 
 interface FxRateViewProps {
   settings: TripSettings;
@@ -65,28 +65,28 @@ export const FxRateView: React.FC<FxRateViewProps> = ({
 
   return (
     <div className="space-y-4">
-      <LingnanCard className="p-5 space-y-4">
+      <ThaiKanokCard className="p-5 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="text-xs text-[#C8102E] font-medium">
+            <p className="text-xs text-[#D4A437] font-medium">
               {fxAutoSync ? `Tỷ giá realtime · ${fxSource}` : 'Tỷ giá thủ công (offline)'}
             </p>
-            <h2 className="font-serif-display text-2xl font-bold text-[#1C1917] mt-0.5">
-              1 CNY = <span className="tabular-nums">{formatVND(settings.fxCnyVnd)}</span>
+            <h2 className="font-serif-display text-2xl font-bold text-[#F8FAFC] mt-0.5">
+              1 THB = <span className="tabular-nums">{formatVND(settings.fxCnyVnd)}</span>
             </h2>
-            <p className="text-xs text-[#6B6560] mt-1 tabular-nums">
+            <p className="text-xs text-[#94A3B8] mt-1 tabular-nums">
               Cập nhật lúc {formatDateTimeFullVN(settings.fxUpdatedAt)}
             </p>
           </div>
 
-          <div className="flex items-center gap-1 p-1 rounded-xl bg-[#F3EFE6] border border-[#E7E2D8]">
+          <div className="flex items-center gap-1 p-1 rounded-xl bg-[#1C2B45] border border-[#24324A]">
             <button
               type="button"
               onClick={() => onToggleAutoSync(true)}
               className={`min-h-[40px] px-3 rounded-lg text-xs font-semibold transition whitespace-nowrap ${
                 fxAutoSync
-                  ? 'bg-[#15805B] text-white'
-                  : 'text-[#6B6560] hover:text-[#1C1917]'
+                  ? 'bg-[#2BA68A] text-[#0B1220]'
+                  : 'text-[#94A3B8] hover:text-[#F8FAFC]'
               }`}
             >
               Tự động 30s
@@ -96,8 +96,8 @@ export const FxRateView: React.FC<FxRateViewProps> = ({
               onClick={() => onToggleAutoSync(false)}
               className={`min-h-[40px] px-3 rounded-lg text-xs font-semibold transition whitespace-nowrap ${
                 !fxAutoSync
-                  ? 'bg-[#C8102E] text-white'
-                  : 'text-[#6B6560] hover:text-[#1C1917]'
+                  ? 'bg-[#D4A437] text-[#0B1220]'
+                  : 'text-[#94A3B8] hover:text-[#F8FAFC]'
               }`}
             >
               Nhập tay
@@ -106,37 +106,37 @@ export const FxRateView: React.FC<FxRateViewProps> = ({
         </div>
 
         {/* Live 30s Sync Status Strip */}
-        <div className="rounded-xl bg-[#FAF8F5] border border-[#E7E2D8] p-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="rounded-xl bg-[#162238] border border-[#24324A] p-3 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-xs">
             {fxFetchState === 'offline' ? (
               <>
-                <WifiOff className="w-4 h-4 text-[#C8102E] shrink-0" />
-                <span className="text-[#991B1B]">
+                <WifiOff className="w-4 h-4 text-[#D4A437] shrink-0" />
+                <span className="text-[#FCA5A5]">
                   Đang ngoại tuyến · giữ nguyên tỷ giá đã lưu gần nhất
                 </span>
               </>
             ) : fxFetchState === 'error' ? (
               <>
-                <WifiOff className="w-4 h-4 text-[#B45309] shrink-0" />
-                <span className="text-[#B45309]">
+                <WifiOff className="w-4 h-4 text-[#FBBF24] shrink-0" />
+                <span className="text-[#FBBF24]">
                   Không kết nối được nguồn tỷ giá · giữ tỷ giá hiện tại
                 </span>
               </>
             ) : fxAutoSync ? (
               <>
                 <RefreshCw
-                  className={`w-4 h-4 text-[#15805B] shrink-0 ${
+                  className={`w-4 h-4 text-[#2BA68A] shrink-0 ${
                     fxFetchState === 'fetching' ? 'animate-spin' : ''
                   }`}
                 />
-                <span className="text-[#15805B] font-medium tabular-nums">
+                <span className="text-[#2BA68A] font-medium tabular-nums">
                   {fxFetchState === 'fetching'
                     ? 'Đang lấy tỷ giá thời điểm thực...'
                     : `Tự động đồng bộ sau ${countdownSec} giây`}
                 </span>
               </>
             ) : (
-              <span className="text-[#6B6560]">
+              <span className="text-[#94A3B8]">
                 Đang dùng tỷ giá cố định do bạn nhập tay
               </span>
             )}
@@ -146,10 +146,10 @@ export const FxRateView: React.FC<FxRateViewProps> = ({
             type="button"
             onClick={() => void onSyncNow()}
             disabled={fxFetchState === 'fetching'}
-            className="min-h-[38px] px-3 rounded-lg bg-[#FFFFFF] hover:bg-[#F3EFE6] border border-[#E7E2D8] disabled:opacity-60 text-xs font-semibold text-[#1C1917] flex items-center gap-1.5 whitespace-nowrap transition"
+            className="min-h-[38px] px-3 rounded-lg bg-[#162238] hover:bg-[#1C2B45] border border-[#24324A] disabled:opacity-60 text-xs font-semibold text-[#F8FAFC] flex items-center gap-1.5 whitespace-nowrap transition"
           >
             <RefreshCw
-              className={`w-3.5 h-3.5 text-[#C8102E] ${
+              className={`w-3.5 h-3.5 text-[#D4A437] ${
                 fxFetchState === 'fetching' ? 'animate-spin' : ''
               }`}
             />
@@ -160,8 +160,8 @@ export const FxRateView: React.FC<FxRateViewProps> = ({
         {/* Manual Rate Override */}
         <form onSubmit={handleSaveManual} className="space-y-3 pt-1">
           <div>
-            <label htmlFor="fx-input" className="block text-xs text-[#6B6560] mb-1">
-              Hoặc nhập tay tỷ giá cố định (VND cho 1 CNY)
+            <label htmlFor="fx-input" className="block text-xs text-[#94A3B8] mb-1">
+              Hoặc nhập tay tỷ giá cố định (VND cho 1 THB · mặc định 800 ₫)
             </label>
             <div className="flex gap-2">
               <input
@@ -169,14 +169,14 @@ export const FxRateView: React.FC<FxRateViewProps> = ({
                 type="number"
                 min={100}
                 max={100000}
-                step={10}
+                step={5}
                 value={rateInput}
                 onChange={(e) => setRateInput(e.target.value)}
-                className="flex-1 min-h-[48px] rounded-xl bg-[#FAF8F5] border border-[#E7E2D8] px-3.5 text-base font-semibold tabular-nums text-[#1C1917] focus:outline-none focus:border-[#C8102E] focus:bg-white"
+                className="flex-1 min-h-[48px] rounded-xl bg-[#162238] border border-[#24324A] px-3.5 text-base font-semibold tabular-nums text-[#F8FAFC] focus:outline-none focus:border-[#D4A437] focus:bg-[#0B1220]"
               />
               <button
                 type="submit"
-                className="min-h-[48px] px-4 rounded-xl bg-[#C8102E] hover:bg-[#A90D26] text-white text-sm font-semibold flex items-center gap-1.5 shrink-0 transition"
+                className="min-h-[48px] px-4 rounded-xl bg-[#D4A437] hover:bg-[#E5BC5E] text-[#0B1220] text-sm font-semibold flex items-center gap-1.5 shrink-0 transition"
               >
                 {savedNotice ? <Check className="w-4 h-4" /> : null}
                 <span>{savedNotice ? 'Đã lưu' : 'Áp dụng tay'}</span>
@@ -184,26 +184,26 @@ export const FxRateView: React.FC<FxRateViewProps> = ({
             </div>
           </div>
 
-          <p className="text-xs text-[#6B6560] leading-relaxed">
-            Lưu ý: Mỗi khoản chi bằng CNY sẽ lưu cố định tỷ giá tại thời điểm nhập; khi mất mạng ở
-            Trung Quốc, hệ thống tự giữ nguyên tỷ giá đồng bộ gần nhất.
+          <p className="text-xs text-[#94A3B8] leading-relaxed">
+            Mỗi khoản chi bằng THB sẽ lưu cố định tỷ giá tại thời điểm nhập; khi mất mạng, hệ thống tự
+            giữ nguyên tỷ giá gần nhất. Lưu ý: mang quá <strong className="text-[#F8FAFC]">50.000 THB</strong> tiền mặt vào Thái Lan phải khai hải quan.
           </p>
         </form>
-      </LingnanCard>
+      </ThaiKanokCard>
 
       {/* Quick Offline Calculator */}
-      <LingnanCard className="p-5 space-y-3">
+      <ThaiKanokCard className="p-5 space-y-3">
         <div className="flex items-center gap-2">
-          <ArrowLeftRight className="w-4 h-4 text-[#15805B]" />
-          <h3 className="font-serif-display text-lg font-bold text-[#1C1917]">
+          <ArrowLeftRight className="w-4 h-4 text-[#2BA68A]" />
+          <h3 className="font-serif-display text-lg font-bold text-[#F8FAFC]">
             Quy đổi nhanh khi đi mua sắm
           </h3>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
           <div>
-            <label htmlFor="calc-cny" className="block text-xs text-[#6B6560] mb-1">
-              Số tiền Nhân dân tệ (CNY)
+            <label htmlFor="calc-cny" className="block text-xs text-[#94A3B8] mb-1">
+              Số tiền Baht Thái (THB)
             </label>
             <input
               id="calc-cny"
@@ -211,17 +211,17 @@ export const FxRateView: React.FC<FxRateViewProps> = ({
               step="any"
               value={calcCny}
               onChange={(e) => setCalcCny(e.target.value)}
-              className="w-full min-h-[44px] rounded-xl bg-[#FAF8F5] border border-[#E7E2D8] px-3 text-base font-semibold tabular-nums text-[#1C1917] focus:outline-none focus:border-[#C8102E] focus:bg-white"
+              className="w-full min-h-[44px] rounded-xl bg-[#162238] border border-[#24324A] px-3 text-base font-semibold tabular-nums text-[#F8FAFC] focus:outline-none focus:border-[#D4A437] focus:bg-[#0B1220]"
             />
           </div>
-          <div className="rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] p-3">
-            <p className="text-xs text-[#15805B]">Tương đương ({formatCNY(cnyNum)})</p>
-            <p className="text-xl font-bold tabular-nums text-[#15805B] mt-0.5">
+          <div className="rounded-xl bg-[#2BA68A]/15 border border-[#2BA68A]/45 p-3">
+            <p className="text-xs text-[#2BA68A]">Tương đương ({formatTHB(cnyNum)})</p>
+            <p className="text-xl font-bold tabular-nums text-[#2BA68A] mt-0.5">
               {formatCompactVND(cnyNum * activeRate)}
             </p>
           </div>
         </div>
-      </LingnanCard>
+      </ThaiKanokCard>
     </div>
   );
 };

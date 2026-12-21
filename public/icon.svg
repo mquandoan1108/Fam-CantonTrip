@@ -1,5 +1,35 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
-  <rect width="512" height="512" rx="112" fill="#FAF8F5"/>
-  <rect x="76" y="76" width="360" height="360" rx="56" fill="#C8102E"/>
-  <path d="M168 192H344M256 138V374M196 244H316V340H196V244Z" stroke="#FAF8F5" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+  <defs>
+    <radialGradient id="icon-glow" cx="50%" cy="48%" r="44%">
+      <stop offset="0%" stop-color="#D4A437" stop-opacity="0.28"/>
+      <stop offset="65%" stop-color="#2BA68A" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#0B1220" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="prang-gold" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#E5BC5E"/>
+      <stop offset="55%" stop-color="#D4A437"/>
+      <stop offset="100%" stop-color="#A67C21"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="#0B1220"/>
+  <circle cx="256" cy="256" r="215" fill="url(#icon-glow)"/>
+
+  <!-- Minor left prang -->
+  <path d="M126 376V312L140 298V260L154 246L164 202L174 246L188 260V298L202 312V376H126Z" fill="url(#prang-gold)" fill-opacity="0.72"/>
+  <path d="M140 298H188M154 246H174" stroke="#0B1220" stroke-width="6" stroke-opacity="0.55"/>
+
+  <!-- Minor right prang -->
+  <path d="M310 376V312L324 298V260L338 246L348 202L358 246L372 260V298L386 312V376H310Z" fill="url(#prang-gold)" fill-opacity="0.72"/>
+  <path d="M324 298H372M338 246H358" stroke="#0B1220" stroke-width="6" stroke-opacity="0.55"/>
+
+  <!-- Central Wat Arun prang -->
+  <path d="M188 376V334L204 320V272L218 258V212L232 198V154L246 138L256 76L266 138L280 154V198L294 212V258L308 272V320L324 334V376H188Z" fill="url(#prang-gold)"/>
+  <!-- Tiered terrace cuts -->
+  <path d="M204 320H308M218 258H294M232 198H280M244 150H268" stroke="#0B1220" stroke-width="7" stroke-opacity="0.55"/>
+  <!-- Base arched doorway -->
+  <path d="M242 376V344C242 336 248 330 256 330C264 330 270 336 270 344V376H242Z" fill="#0B1220"/>
+
+  <!-- Chao Phraya waterline pedestal -->
+  <rect x="92" y="382" width="328" height="10" rx="5" fill="#D4A437" fill-opacity="0.88"/>
+  <rect x="136" y="406" width="240" height="7" rx="3.5" fill="#2BA68A" fill-opacity="0.65"/>
 </svg>

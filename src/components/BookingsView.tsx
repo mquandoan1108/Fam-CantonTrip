@@ -8,7 +8,7 @@ import {
   type BookingStatus,
   type BookingType,
 } from '../types/trip';
-import { LingnanCard } from './LingnanMotifs';
+import { ThaiKanokCard } from './BangkokMotifs';
 
 interface BookingsViewProps {
   bookings: Booking[];
@@ -103,49 +103,49 @@ export const BookingsView: React.FC<BookingsViewProps> = ({
 
   return (
     <div className="space-y-4">
-      <LingnanCard className="p-4 flex flex-wrap items-center justify-between gap-3">
+      <ThaiKanokCard className="p-4 flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-1">
-          <h2 className="font-serif-display text-xl font-bold text-[#1C1917]">
+          <h2 className="font-serif-display text-xl font-bold text-[#F8FAFC]">
             Quản lý đặt chỗ & Mã xác nhận
           </h2>
-          <p className="text-xs text-[#6B6560] flex items-center gap-1.5">
-            <ShieldCheck className="w-4 h-4 text-[#15805B] shrink-0" />
+          <p className="text-xs text-[#94A3B8] flex items-center gap-1.5">
+            <ShieldCheck className="w-4 h-4 text-[#2BA68A] shrink-0" />
             <span>Bảo mật: Không lưu ảnh hay số hộ chiếu / thị thực trong ứng dụng.</span>
           </p>
         </div>
         <button
           type="button"
           onClick={openAdd}
-          className="min-h-[44px] px-4 rounded-xl bg-[#C8102E] hover:bg-[#A90D26] text-white text-xs font-semibold flex items-center gap-1.5 shrink-0 transition"
+          className="min-h-[44px] px-4 rounded-xl bg-[#D4A437] hover:bg-[#E5BC5E] text-[#0B1220] text-xs font-semibold flex items-center gap-1.5 shrink-0 transition"
         >
           <Plus className="w-4 h-4" />
           <span>Thêm đặt chỗ</span>
         </button>
-      </LingnanCard>
+      </ThaiKanokCard>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {bookings.map((b) => {
           const statusColor =
             b.status === 'paid'
-              ? '#15805B'
+              ? '#2BA68A'
               : b.status === 'booked'
-                ? '#B45309'
+                ? '#FBBF24'
                 : b.status === 'cancelled'
-                  ? '#C8102E'
-                  : '#6B6560';
+                  ? '#F87171'
+                  : '#94A3B8';
 
           return (
-            <LingnanCard key={b.id} className="p-4 space-y-3 flex flex-col justify-between">
+            <ThaiKanokCard key={b.id} className="p-4 space-y-3 flex flex-col justify-between">
               <div className="space-y-2">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="text-xs text-[#6B6560]">
+                    <p className="text-xs text-[#94A3B8]">
                       {BOOKING_TYPE_LABELS[b.type]} ·{' '}
                       <span className="font-semibold" style={{ color: statusColor }}>
                         {BOOKING_STATUS_LABELS[b.status]}
                       </span>
                     </p>
-                    <h3 className="text-base font-semibold text-[#1C1917] mt-0.5">{b.title}</h3>
+                    <h3 className="text-base font-semibold text-[#F8FAFC] mt-0.5">{b.title}</h3>
                   </div>
 
                   <div className="flex items-center shrink-0">
@@ -153,7 +153,7 @@ export const BookingsView: React.FC<BookingsViewProps> = ({
                       type="button"
                       onClick={() => openEdit(b)}
                       aria-label="Sửa đặt chỗ"
-                      className="min-w-[44px] min-h-[44px] rounded-lg text-[#6B6560] hover:text-[#1C1917] flex items-center justify-center transition"
+                      className="min-w-[44px] min-h-[44px] rounded-lg text-[#94A3B8] hover:text-[#F8FAFC] flex items-center justify-center transition"
                     >
                       <Edit3 className="w-4 h-4" />
                     </button>
@@ -161,79 +161,79 @@ export const BookingsView: React.FC<BookingsViewProps> = ({
                       type="button"
                       onClick={() => onDeleteBooking(b)}
                       aria-label="Xóa đặt chỗ"
-                      className="min-w-[44px] min-h-[44px] rounded-lg text-[#6B6560] hover:text-[#C8102E] flex items-center justify-center transition"
+                      className="min-w-[44px] min-h-[44px] rounded-lg text-[#94A3B8] hover:text-[#F87171] flex items-center justify-center transition"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
                 </div>
 
-                <div className="rounded-xl bg-[#FAF8F5] border border-[#E7E2D8] p-3 space-y-1.5 text-xs">
+                <div className="rounded-xl bg-[#162238] border border-[#24324A] p-3 space-y-1.5 text-xs">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[#6B6560]">Nhà cung cấp:</span>
-                    <span className="text-[#1C1917] font-medium">
+                    <span className="text-[#94A3B8]">Nhà cung cấp:</span>
+                    <span className="text-[#F8FAFC] font-medium">
                       {b.provider || 'Chưa điền'}
                     </span>
                   </div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[#6B6560]">Mã xác nhận:</span>
+                    <span className="text-[#94A3B8]">Mã xác nhận:</span>
                     {b.confirmationCode ? (
                       <button
                         type="button"
                         onClick={() => handleCopyCode(b)}
-                        className="min-h-[36px] px-2.5 rounded-lg bg-[#FFFFFF] border border-[#E7E2D8] text-[#C8102E] font-mono font-semibold flex items-center gap-1.5 hover:bg-[#F3EFE6] transition"
+                        className="min-h-[36px] px-2.5 rounded-lg bg-[#162238] border border-[#24324A] text-[#D4A437] font-mono font-semibold flex items-center gap-1.5 hover:bg-[#1C2B45] transition"
                       >
                         <span>{b.confirmationCode}</span>
                         {copiedId === b.id ? (
-                          <Check className="w-3.5 h-3.5 text-[#15805B]" />
+                          <Check className="w-3.5 h-3.5 text-[#2BA68A]" />
                         ) : (
                           <Copy className="w-3.5 h-3.5" />
                         )}
                       </button>
                     ) : (
-                      <span className="text-[#A8A29E]">Chưa có mã</span>
+                      <span className="text-[#64748B]">Chưa có mã</span>
                     )}
                   </div>
                   {(b.dateFrom || b.dateTo) && (
                     <div className="flex items-center justify-between gap-2 tabular-nums">
-                      <span className="text-[#6B6560]">Thời gian:</span>
-                      <span className="text-[#1C1917]">
+                      <span className="text-[#94A3B8]">Thời gian:</span>
+                      <span className="text-[#F8FAFC]">
                         {b.dateFrom ? formatDateVN(b.dateFrom) : '?'} →{' '}
                         {b.dateTo ? formatDateVN(b.dateTo) : '?'}
                       </span>
                     </div>
                   )}
                   <div className="flex items-center justify-between gap-2 tabular-nums">
-                    <span className="text-[#6B6560]">Giá trị:</span>
-                    <span className="text-[#1C1917] font-semibold">
+                    <span className="text-[#94A3B8]">Giá trị:</span>
+                    <span className="text-[#F8FAFC] font-semibold">
                       {formatCompactVND(b.amountVND)}
                     </span>
                   </div>
                 </div>
 
-                {b.note && <p className="text-xs text-[#6B6560]">{b.note}</p>}
+                {b.note && <p className="text-xs text-[#94A3B8]">{b.note}</p>}
               </div>
-            </LingnanCard>
+            </ThaiKanokCard>
           );
         })}
       </div>
 
       {modalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40 backdrop-blur-[2px] p-0 sm:p-4"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-[2px] p-0 sm:p-4"
           role="dialog"
           aria-modal="true"
         >
-          <LingnanCard className="w-full sm:max-w-md rounded-b-none sm:rounded-2xl p-5 space-y-4 max-h-[92vh] overflow-y-auto shadow-xl">
+          <ThaiKanokCard className="w-full sm:max-w-md rounded-b-none sm:rounded-2xl p-5 space-y-4 max-h-[92vh] overflow-y-auto shadow-xl">
             <div className="flex items-center justify-between">
-              <h3 className="font-serif-display text-lg font-bold text-[#1C1917]">
+              <h3 className="font-serif-display text-lg font-bold text-[#F8FAFC]">
                 {editing ? 'Cập nhật đặt chỗ' : 'Thêm đặt chỗ'}
               </h3>
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
                 aria-label="Đóng"
-                className="min-w-[44px] min-h-[44px] rounded-xl bg-[#F3EFE6] text-[#1C1917] flex items-center justify-center"
+                className="min-w-[44px] min-h-[44px] rounded-xl bg-[#1C2B45] text-[#F8FAFC] flex items-center justify-center"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -242,14 +242,14 @@ export const BookingsView: React.FC<BookingsViewProps> = ({
             <form onSubmit={handleSave} className="space-y-3">
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label htmlFor="bkg-type" className="block text-xs text-[#6B6560] mb-1">
+                  <label htmlFor="bkg-type" className="block text-xs text-[#94A3B8] mb-1">
                     Loại
                   </label>
                   <select
                     id="bkg-type"
                     value={type}
                     onChange={(e) => setType(e.target.value as BookingType)}
-                    className="w-full min-h-[44px] rounded-xl bg-[#FAF8F5] border border-[#E7E2D8] px-3 text-sm text-[#1C1917] focus:outline-none focus:border-[#C8102E]"
+                    className="w-full min-h-[44px] rounded-xl bg-[#162238] border border-[#24324A] px-3 text-sm text-[#F8FAFC] focus:outline-none focus:border-[#D4A437]"
                   >
                     {Object.entries(BOOKING_TYPE_LABELS).map(([k, v]) => (
                       <option key={k} value={k}>
@@ -259,14 +259,14 @@ export const BookingsView: React.FC<BookingsViewProps> = ({
                   </select>
                 </div>
                 <div>
-                  <label htmlFor="bkg-status" className="block text-xs text-[#6B6560] mb-1">
+                  <label htmlFor="bkg-status" className="block text-xs text-[#94A3B8] mb-1">
                     Trạng thái
                   </label>
                   <select
                     id="bkg-status"
                     value={status}
                     onChange={(e) => setStatus(e.target.value as BookingStatus)}
-                    className="w-full min-h-[44px] rounded-xl bg-[#FAF8F5] border border-[#E7E2D8] px-3 text-sm text-[#1C1917] focus:outline-none focus:border-[#C8102E]"
+                    className="w-full min-h-[44px] rounded-xl bg-[#162238] border border-[#24324A] px-3 text-sm text-[#F8FAFC] focus:outline-none focus:border-[#D4A437]"
                   >
                     {Object.entries(BOOKING_STATUS_LABELS).map(([k, v]) => (
                       <option key={k} value={k}>
@@ -278,7 +278,7 @@ export const BookingsView: React.FC<BookingsViewProps> = ({
               </div>
 
               <div>
-                <label htmlFor="bkg-title" className="block text-xs text-[#6B6560] mb-1">
+                <label htmlFor="bkg-title" className="block text-xs text-[#94A3B8] mb-1">
                   Tên mục đặt chỗ *
                 </label>
                 <input
@@ -288,13 +288,13 @@ export const BookingsView: React.FC<BookingsViewProps> = ({
                   maxLength={120}
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  className="w-full min-h-[44px] rounded-xl bg-[#FAF8F5] border border-[#E7E2D8] px-3 text-sm text-[#1C1917] focus:outline-none focus:border-[#C8102E]"
+                  className="w-full min-h-[44px] rounded-xl bg-[#162238] border border-[#24324A] px-3 text-sm text-[#F8FAFC] focus:outline-none focus:border-[#D4A437]"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label htmlFor="bkg-provider" className="block text-xs text-[#6B6560] mb-1">
+                  <label htmlFor="bkg-provider" className="block text-xs text-[#94A3B8] mb-1">
                     Hãng / Khách sạn
                   </label>
                   <input
@@ -304,11 +304,11 @@ export const BookingsView: React.FC<BookingsViewProps> = ({
                     value={provider}
                     onChange={(e) => setProvider(e.target.value)}
                     placeholder="China Southern / Trip.com"
-                    className="w-full min-h-[44px] rounded-xl bg-[#FAF8F5] border border-[#E7E2D8] px-3 text-sm text-[#1C1917] placeholder:text-[#A8A29E] focus:outline-none focus:border-[#C8102E]"
+                    className="w-full min-h-[44px] rounded-xl bg-[#162238] border border-[#24324A] px-3 text-sm text-[#F8FAFC] placeholder:text-[#94A3B8]/60 focus:outline-none focus:border-[#D4A437]"
                   />
                 </div>
                 <div>
-                  <label htmlFor="bkg-code" className="block text-xs text-[#6B6560] mb-1">
+                  <label htmlFor="bkg-code" className="block text-xs text-[#94A3B8] mb-1">
                     Mã xác nhận
                   </label>
                   <input
@@ -318,14 +318,14 @@ export const BookingsView: React.FC<BookingsViewProps> = ({
                     value={confirmationCode}
                     onChange={(e) => setConfirmationCode(e.target.value)}
                     placeholder="PNR / Booking ID"
-                    className="w-full min-h-[44px] rounded-xl bg-[#FAF8F5] border border-[#E7E2D8] px-3 text-sm text-[#1C1917] placeholder:text-[#A8A29E] focus:outline-none focus:border-[#C8102E]"
+                    className="w-full min-h-[44px] rounded-xl bg-[#162238] border border-[#24324A] px-3 text-sm text-[#F8FAFC] placeholder:text-[#94A3B8]/60 focus:outline-none focus:border-[#D4A437]"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label htmlFor="bkg-from" className="block text-xs text-[#6B6560] mb-1">
+                  <label htmlFor="bkg-from" className="block text-xs text-[#94A3B8] mb-1">
                     Từ ngày
                   </label>
                   <input
@@ -333,11 +333,11 @@ export const BookingsView: React.FC<BookingsViewProps> = ({
                     type="date"
                     value={dateFrom}
                     onChange={(e) => setDateFrom(e.target.value)}
-                    className="w-full min-h-[44px] rounded-xl bg-[#FAF8F5] border border-[#E7E2D8] px-3 text-sm text-[#1C1917] focus:outline-none focus:border-[#C8102E]"
+                    className="w-full min-h-[44px] rounded-xl bg-[#162238] border border-[#24324A] px-3 text-sm text-[#F8FAFC] focus:outline-none focus:border-[#D4A437]"
                   />
                 </div>
                 <div>
-                  <label htmlFor="bkg-to" className="block text-xs text-[#6B6560] mb-1">
+                  <label htmlFor="bkg-to" className="block text-xs text-[#94A3B8] mb-1">
                     Đến ngày
                   </label>
                   <input
@@ -345,13 +345,13 @@ export const BookingsView: React.FC<BookingsViewProps> = ({
                     type="date"
                     value={dateTo}
                     onChange={(e) => setDateTo(e.target.value)}
-                    className="w-full min-h-[44px] rounded-xl bg-[#FAF8F5] border border-[#E7E2D8] px-3 text-sm text-[#1C1917] focus:outline-none focus:border-[#C8102E]"
+                    className="w-full min-h-[44px] rounded-xl bg-[#162238] border border-[#24324A] px-3 text-sm text-[#F8FAFC] focus:outline-none focus:border-[#D4A437]"
                   />
                 </div>
               </div>
 
               <div>
-                <label htmlFor="bkg-amount" className="block text-xs text-[#6B6560] mb-1">
+                <label htmlFor="bkg-amount" className="block text-xs text-[#94A3B8] mb-1">
                   Số tiền (VND)
                 </label>
                 <input
@@ -360,12 +360,12 @@ export const BookingsView: React.FC<BookingsViewProps> = ({
                   min={0}
                   value={amountVND}
                   onChange={(e) => setAmountVND(e.target.value)}
-                  className="w-full min-h-[44px] rounded-xl bg-[#FAF8F5] border border-[#E7E2D8] px-3 text-sm tabular-nums text-[#1C1917] focus:outline-none focus:border-[#C8102E]"
+                  className="w-full min-h-[44px] rounded-xl bg-[#162238] border border-[#24324A] px-3 text-sm tabular-nums text-[#F8FAFC] focus:outline-none focus:border-[#D4A437]"
                 />
               </div>
 
               <div>
-                <label htmlFor="bkg-note" className="block text-xs text-[#6B6560] mb-1">
+                <label htmlFor="bkg-note" className="block text-xs text-[#94A3B8] mb-1">
                   Ghi chú (không nhập số hộ chiếu)
                 </label>
                 <input
@@ -374,18 +374,18 @@ export const BookingsView: React.FC<BookingsViewProps> = ({
                   maxLength={300}
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
-                  className="w-full min-h-[44px] rounded-xl bg-[#FAF8F5] border border-[#E7E2D8] px-3 text-sm text-[#1C1917] focus:outline-none focus:border-[#C8102E]"
+                  className="w-full min-h-[44px] rounded-xl bg-[#162238] border border-[#24324A] px-3 text-sm text-[#F8FAFC] focus:outline-none focus:border-[#D4A437]"
                 />
               </div>
 
               <button
                 type="submit"
-                className="w-full min-h-[48px] rounded-xl bg-[#C8102E] hover:bg-[#A90D26] text-white font-semibold text-sm transition"
+                className="w-full min-h-[48px] rounded-xl bg-[#D4A437] hover:bg-[#E5BC5E] text-[#0B1220] font-semibold text-sm transition"
               >
                 {editing ? 'Lưu thay đổi' : 'Lưu đặt chỗ'}
               </button>
             </form>
-          </LingnanCard>
+          </ThaiKanokCard>
         </div>
       )}
     </div>

@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Check, Copy, Maximize2, X } from 'lucide-react';
 import { PHRASES_DATA } from '../lib/seedData';
 import type { PhraseItem } from '../types/trip';
-import { LingnanCard } from './LingnanMotifs';
+import { ThaiKanokCard } from './BangkokMotifs';
 
 const CAT_LABELS: Record<'all' | PhraseItem['category'], string> = {
   all: 'Tất cả',
@@ -35,13 +35,13 @@ export const PhrasesView: React.FC = () => {
 
   return (
     <div className="space-y-4">
-      <LingnanCard className="p-4 space-y-3">
+      <ThaiKanokCard className="p-4 space-y-3">
         <div>
-          <h2 className="font-serif-display text-xl font-bold text-[#1C1917]">
-            Cụm từ hữu ích tiếng Quan Thoại
+          <h2 className="font-serif-display text-xl font-bold text-[#F8FAFC]">
+            Cụm từ hữu ích tiếng Thái
           </h2>
-          <p className="text-xs text-[#6B6560]">
-            {PHRASES_DATA.length} câu giao tiếp thiết yếu dùng ngoại tuyến khi đi taxi, ăn uống, hỏi đường
+          <p className="text-xs text-[#94A3B8]">
+            {PHRASES_DATA.length} câu giao tiếp thiết yếu dùng ngoại tuyến khi đi taxi, Grab, ăn uống, hỏi đường ở Bangkok
           </p>
         </div>
 
@@ -53,81 +53,81 @@ export const PhrasesView: React.FC = () => {
               onClick={() => setCat(key)}
               className={`min-h-[44px] px-3.5 rounded-xl text-xs font-semibold transition whitespace-nowrap shrink-0 border ${
                 cat === key
-                  ? 'bg-[#C8102E] border-[#C8102E] text-white'
-                  : 'bg-[#FAF8F5] border-[#E7E2D8] text-[#6B6560] hover:text-[#1C1917]'
+                  ? 'bg-[#D4A437] border-[#D4A437] text-[#0B1220]'
+                  : 'bg-[#162238] border-[#24324A] text-[#94A3B8] hover:text-[#F8FAFC]'
               }`}
             >
               {CAT_LABELS[key]}
             </button>
           ))}
         </div>
-      </LingnanCard>
+      </ThaiKanokCard>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         {list.map((p) => (
-          <LingnanCard key={p.id} className="p-4 flex flex-col justify-between gap-3">
+          <ThaiKanokCard key={p.id} className="p-4 flex flex-col justify-between gap-3">
             <div className="space-y-1.5">
-              <p className="text-xs font-medium text-[#C8102E]">{CAT_LABELS[p.category]}</p>
-              <p className="text-sm font-semibold text-[#1C1917]">{p.vi}</p>
-              <p className="font-hanzi text-xl font-bold text-[#1C1917] pt-1">{p.zh}</p>
-              <p className="text-xs text-[#6B6560] italic">{p.pinyin}</p>
+              <p className="text-xs font-medium text-[#D4A437]">{CAT_LABELS[p.category]}</p>
+              <p className="text-sm font-semibold text-[#F8FAFC]">{p.vi}</p>
+              <p className="font-thai text-xl font-bold text-[#F8FAFC] pt-1">{p.zh}</p>
+              <p className="text-xs text-[#94A3B8] italic">{p.pinyin}</p>
             </div>
 
             <div className="flex gap-2">
               <button
                 type="button"
                 onClick={() => handleCopy(p)}
-                className="min-h-[44px] flex-1 rounded-xl bg-[#FAF8F5] hover:bg-[#F3EFE6] border border-[#E7E2D8] text-xs font-medium text-[#1C1917] flex items-center justify-center gap-1.5 transition"
+                className="min-h-[44px] flex-1 rounded-xl bg-[#162238] hover:bg-[#1C2B45] border border-[#24324A] text-xs font-medium text-[#F8FAFC] flex items-center justify-center gap-1.5 transition"
               >
                 {copiedId === p.id ? (
-                  <Check className="w-4 h-4 text-[#15805B]" />
+                  <Check className="w-4 h-4 text-[#2BA68A]" />
                 ) : (
-                  <Copy className="w-4 h-4 text-[#6B6560]" />
+                  <Copy className="w-4 h-4 text-[#94A3B8]" />
                 )}
                 <span>{copiedId === p.id ? 'Đã chép' : 'Sao chép'}</span>
               </button>
               <button
                 type="button"
                 onClick={() => setZoomed(p)}
-                className="min-h-[44px] px-3.5 rounded-xl bg-[#C8102E] hover:bg-[#A90D26] text-xs font-semibold text-white flex items-center gap-1.5 transition"
+                className="min-h-[44px] px-3.5 rounded-xl bg-[#D4A437] hover:bg-[#E5BC5E] text-xs font-semibold text-[#0B1220] flex items-center gap-1.5 transition"
               >
                 <Maximize2 className="w-4 h-4" />
                 <span>Phóng to</span>
               </button>
             </div>
-          </LingnanCard>
+          </ThaiKanokCard>
         ))}
       </div>
 
       {zoomed && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-[2px] p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-[2px] p-4"
           role="dialog"
           aria-modal="true"
         >
-          <LingnanCard className="w-full max-w-md p-6 space-y-5 text-center shadow-xl">
+          <div className="w-full max-w-md rounded-2xl bg-white text-black p-6 space-y-5 text-center shadow-2xl">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-[#C8102E]">
+              <span className="text-xs font-semibold text-black/70">
                 {CAT_LABELS[zoomed.category]}
               </span>
               <button
                 type="button"
                 onClick={() => setZoomed(null)}
                 aria-label="Đóng"
-                className="min-w-[44px] min-h-[44px] rounded-xl bg-[#F3EFE6] text-[#1C1917] flex items-center justify-center"
+                className="min-w-[44px] min-h-[44px] rounded-xl bg-black/5 hover:bg-black/10 text-black flex items-center justify-center"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <p className="font-hanzi text-3xl sm:text-4xl font-bold text-[#1C1917] leading-snug select-all py-3">
+            <p className="font-thai text-3xl sm:text-4xl font-bold text-black select-all py-3">
               {zoomed.zh}
             </p>
-            <p className="text-sm font-medium text-[#C8102E]">{zoomed.pinyin}</p>
-            <p className="text-sm text-[#6B6560] border-t border-[#E7E2D8] pt-3">
+            <p className="text-sm font-medium text-black/75">{zoomed.pinyin}</p>
+            <p className="text-sm text-black/60 border-t border-black/15 pt-3">
               {zoomed.vi}
             </p>
-          </LingnanCard>
+          </div>
         </div>
       )}
     </div>

@@ -15,11 +15,11 @@ export default defineConfig(() => {
         includeAssets: ['icon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'pwa-maskable-512x512.png'],
         manifest: {
           id: '/',
-          name: 'Canton Trip 2027 — Quảng Châu 5N4Đ',
-          short_name: 'Canton 2027',
-          description: 'Kế hoạch chuyến đi Quảng Châu 5 ngày 4 đêm và theo dõi chi tiêu offline-first cho Quân và Vy.',
-          theme_color: '#FAF8F5',
-          background_color: '#FAF8F5',
+          name: 'Bangkok Trip',
+          short_name: 'Bangkok Trip',
+          description: 'Kế hoạch chuyến đi và theo dõi chi tiêu offline-first cho Quân và Vy.',
+          theme_color: '#0B1220',
+          background_color: '#0B1220',
           display: 'standalone',
           start_url: '/',
           scope: '/',
@@ -48,7 +48,12 @@ export default defineConfig(() => {
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2,json}'],
           navigateFallback: '/index.html',
+          navigateFallbackDenylist: [/^\/api\//],
           runtimeCaching: [
+            {
+              urlPattern: /^\/api\/.*/i,
+              handler: 'NetworkOnly',
+            },
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
               handler: 'CacheFirst',

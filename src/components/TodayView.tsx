@@ -3,7 +3,7 @@ import { CheckCircle2, Circle, ExternalLink, MapPin } from 'lucide-react';
 import { addDaysISO, formatDateVN, getTripDayNumber } from '../lib/formatters';
 import type { ItineraryDay, ItineraryStop, Place, TripSettings } from '../types/trip';
 import type { AddressCardData } from './AddressCardModal';
-import { LingnanCard } from './LingnanMotifs';
+import { ThaiKanokCard } from './BangkokMotifs';
 
 interface TodayViewProps {
   settings: TripSettings;
@@ -37,7 +37,7 @@ export const TodayView: React.FC<TodayViewProps> = ({
   const buildAddressPayload = (stop: ItineraryStop, place?: Place): AddressCardData => ({
     name: place?.name || stop.title,
     nameZh: place?.nameZh || '',
-    address: place?.address || 'Quảng Châu, Trung Quốc',
+    address: place?.address || 'Bangkok, Thái Lan',
     addressZh: place?.addressZh || '',
     hours: stop.hours || place?.hours,
     priceNote: stop.priceNote || place?.priceNote,
@@ -45,15 +45,15 @@ export const TodayView: React.FC<TodayViewProps> = ({
 
   return (
     <div className="space-y-4">
-      <LingnanCard className="p-4 space-y-3">
+      <ThaiKanokCard className="p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <p className="text-xs font-medium text-[#C8102E] tabular-nums">
+            <p className="text-xs font-medium text-[#D4A437] tabular-nums">
               {autoDay === selectedDayNum
                 ? `Hôm nay (${dayDateStr}) · Tự động chọn theo ngày khởi hành`
                 : `Đang xem Ngày ${selectedDayNum} · ${dayDateStr}`}
             </p>
-            <h2 className="font-serif-display text-xl font-bold text-[#1C1917] mt-0.5">
+            <h2 className="font-serif-display text-xl font-bold text-[#F8FAFC] mt-0.5">
               {currentDay ? currentDay.title : 'Lịch trình trong ngày'}
             </h2>
           </div>
@@ -71,8 +71,8 @@ export const TodayView: React.FC<TodayViewProps> = ({
                 onClick={() => setSelectedDayNum(num)}
                 className={`min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-semibold transition whitespace-nowrap shrink-0 border tabular-nums ${
                   active
-                    ? 'bg-[#C8102E] border-[#C8102E] text-white'
-                    : 'bg-[#FAF8F5] border-[#E7E2D8] text-[#6B6560] hover:text-[#1C1917]'
+                    ? 'bg-[#D4A437] border-[#D4A437] text-[#0B1220]'
+                    : 'bg-[#162238] border-[#24324A] text-[#94A3B8] hover:text-[#F8FAFC]'
                 }`}
               >
                 Ngày {num} · {dStr}
@@ -82,29 +82,25 @@ export const TodayView: React.FC<TodayViewProps> = ({
         </div>
 
         {currentDay?.summary && (
-          <p className="text-sm text-[#6B6560] leading-relaxed">{currentDay.summary}</p>
+          <p className="text-sm text-[#94A3B8] leading-relaxed">{currentDay.summary}</p>
         )}
-      </LingnanCard>
+      </ThaiKanokCard>
 
       {!currentDay || currentDay.stops.length === 0 ? (
-        <LingnanCard className="p-6 text-center text-sm text-[#6B6560]">
+        <ThaiKanokCard className="p-6 text-center text-sm text-[#94A3B8]">
           Chưa có điểm đến nào cho ngày này. Bạn có thể thêm ở mục Lịch trình.
-        </LingnanCard>
+        </ThaiKanokCard>
       ) : (
         <div className="space-y-3">
           {currentDay.stops.map((stop) => {
             const linkedPlace = stop.placeId ? placeMap.get(stop.placeId) : undefined;
             const payload = buildAddressPayload(stop, linkedPlace);
-            const queryText = encodeURIComponent(
-              payload.addressZh || payload.nameZh || payload.name
-            );
-            const amapUrl = `https://www.amap.com/search?query=${queryText}`;
             const gmapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-              `${payload.name} ${payload.addressZh || payload.address} Guangzhou`
+              `${payload.name} ${payload.addressZh || payload.address} Bangkok Thailand`
             )}`;
 
             return (
-              <LingnanCard key={stop.id} className="p-4 space-y-3">
+              <ThaiKanokCard key={stop.id} className="p-4 space-y-3">
                 <div className="flex items-start gap-3">
                   <button
                     type="button"
@@ -113,19 +109,19 @@ export const TodayView: React.FC<TodayViewProps> = ({
                     className="min-w-[44px] min-h-[44px] -ml-1.5 -mt-1.5 flex items-center justify-center shrink-0"
                   >
                     {stop.done ? (
-                      <CheckCircle2 className="w-6 h-6 text-[#15805B]" />
+                      <CheckCircle2 className="w-6 h-6 text-[#2BA68A]" />
                     ) : (
-                      <Circle className="w-6 h-6 text-[#C8102E]" />
+                      <Circle className="w-6 h-6 text-[#D4A437]" />
                     )}
                   </button>
 
                   <div className="flex-1 min-w-0 space-y-1">
-                    <div className="flex items-center gap-2 text-xs text-[#C8102E] tabular-nums">
+                    <div className="flex items-center gap-2 text-xs text-[#D4A437] tabular-nums">
                       <span className="font-semibold">{stop.time || 'Trong ngày'}</span>
                       {(stop.hours || linkedPlace?.hours) && (
                         <>
-                          <span aria-hidden="true" className="text-[#6B6560]">·</span>
-                          <span className="text-[#6B6560]">
+                          <span aria-hidden="true" className="text-[#94A3B8]">·</span>
+                          <span className="text-[#94A3B8]">
                             Giờ: {stop.hours || linkedPlace?.hours}
                           </span>
                         </>
@@ -134,23 +130,23 @@ export const TodayView: React.FC<TodayViewProps> = ({
 
                     <h3
                       className={`text-base font-semibold ${
-                        stop.done ? 'line-through text-[#6B6560]' : 'text-[#1C1917]'
+                        stop.done ? 'line-through text-[#94A3B8]' : 'text-[#F8FAFC]'
                       }`}
                     >
                       {stop.title}
                     </h3>
 
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#6B6560]">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#94A3B8]">
                       <span>Giá: {stop.priceNote || linkedPlace?.priceNote || 'Theo thực tế'}</span>
                       {linkedPlace && !linkedPlace.verified && (
                         <>
                           <span aria-hidden="true">·</span>
-                          <span className="text-[#B45309] font-medium">Chưa xác minh</span>
+                          <span className="text-[#FBBF24] font-medium">Chưa xác minh</span>
                         </>
                       )}
                     </div>
 
-                    {stop.note && <p className="text-xs text-[#6B6560] pt-0.5">{stop.note}</p>}
+                    {stop.note && <p className="text-xs text-[#94A3B8] pt-0.5">{stop.note}</p>}
                   </div>
                 </div>
 
@@ -158,33 +154,22 @@ export const TodayView: React.FC<TodayViewProps> = ({
                   <button
                     type="button"
                     onClick={() => onOpenAddressCard(payload)}
-                    className="min-h-[44px] flex-1 min-w-[140px] rounded-xl bg-[#C8102E] hover:bg-[#A90D26] text-white font-semibold text-xs px-3 flex items-center justify-center gap-1.5 transition"
+                    className="min-h-[44px] flex-1 min-w-[140px] rounded-xl bg-[#D4A437] hover:bg-[#E5BC5E] text-[#0B1220] font-semibold text-xs px-3 flex items-center justify-center gap-1.5 transition"
                   >
                     <MapPin className="w-4 h-4 shrink-0" />
                     <span>Thẻ địa chỉ</span>
                   </button>
 
-                  <a
-                    href={amapUrl}
+                  <a href={gmapsUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="min-h-[44px] px-3.5 rounded-xl bg-[#FAF8F5] hover:bg-[#F3EFE6] border border-[#E7E2D8] text-xs font-medium text-[#1C1917] flex items-center justify-center gap-1.5 transition"
-                  >
-                    <span>Amap</span>
-                    <ExternalLink className="w-3.5 h-3.5 text-[#15805B]" />
-                  </a>
-
-                  <a
-                    href={gmapsUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="min-h-[44px] px-3.5 rounded-xl bg-[#FAF8F5] hover:bg-[#F3EFE6] border border-[#E7E2D8] text-xs font-medium text-[#1C1917] flex items-center justify-center gap-1.5 transition"
+                    className="min-h-[44px] px-3.5 rounded-xl bg-[#162238] hover:bg-[#1C2B45] border border-[#24324A] text-xs font-medium text-[#F8FAFC] flex items-center justify-center gap-1.5 transition"
                   >
                     <span>Google Maps</span>
-                    <ExternalLink className="w-3.5 h-3.5 text-[#C8102E]" />
+                    <ExternalLink className="w-3.5 h-3.5 text-[#D4A437]" />
                   </a>
                 </div>
-              </LingnanCard>
+              </ThaiKanokCard>
             );
           })}
         </div>
